@@ -3,9 +3,10 @@
 A programmable USB-A board that plugs straight into the host and can show up as a keyboard, a mouse, a read-only USB drive, or several of these at once. The first firmware version plays keyboard macros, for repetitive data entry, demos and QA testing. A USB network adapter mode (Ethernet over USB) will come later.
 
 Co-developed by Michael Kochubey and Omer Nachmani.
-Top side:
+
+## Top side:
 ![Top side, 3D render](images/usb-platform-top.png)
-Buttom side:
+## Buttom side:
 ![Bottom side, 3D render](images/usb-platform-bottom.png)
 
 ## Hardware
