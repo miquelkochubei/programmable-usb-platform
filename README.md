@@ -4,9 +4,10 @@ A programmable USB-A board that plugs straight into the host and can show up as 
 
 Co-developed by Michael Kochubey and Omer Nachmani.
 
-## Top side:
+### Top side
 ![Top side, 3D render](images/usb-platform-top.png)
-## Buttom side:
+
+### Bottom side
 ![Bottom side, 3D render](images/usb-platform-bottom.png)
 
 ## Hardware
@@ -25,13 +26,8 @@ Co-developed by Michael Kochubey and Omer Nachmani.
 
 ## Status
 
-Firmware in C is in progress.
-[Rev 0 layout complete / IN boards order].
+Rev 0 layout is complete and the boards are being ordered. Firmware in C is in progress.
 
 ## Authors
 
-Omer Nachmani • Michael Kochubey
-
-The firmware is written by Omer Nachmani.
-
-Michael Kochubey designed the schematic and PCB and did the STM32 pin assignment.
+[Omer Nachmani](https://www.linkedin.com/in/omer-nachmani/) - [Michael Kochubey](https://www.linkedin.com/in/michael-kochubey-089662317/)
