@@ -18,7 +18,7 @@ Co-developed by Michael Kochubey and Omer Nachmani.
 
 - Schematic and PCB in KiCad, Rev 0, 46.5 x 21.5 mm, parts on both sides
 - STM32 pin assignment done in STM32CubeMX, with pins chosen to make the routing easier
-- 90 ohm USB pair on the JLC 7628 stackup, length-matched
+- 90Ω USB pair on the JLC 7628 stackup, length-matched
 - High-speed lines over continuous GND
 - ESP32 antenna past the board edge
 
