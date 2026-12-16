@@ -4,9 +4,9 @@ A programmable USB-A board that plugs straight into the host and can show up as 
 
 Co-developed by Michael Kochubey and Omer Nachmani.
 
-| Top | Bottom |
-|---|---|
-| ![Top side, 3D render](images/usb-platform-top.png) | ![Bottom side, 3D render](images/usb-platform-bottom.png) |
+![Top side, 3D render](images/usb-platform-top.png)
+
+![Bottom side, 3D render](images/usb-platform-bottom.png)
 
 ## Hardware
 
@@ -23,10 +23,12 @@ Co-developed by Michael Kochubey and Omer Nachmani.
 - ESP32 antenna past the board edge
 
 ## Status
+
 Firmware in C is in progress.
-[Rev 0 layout complete / boards ordered].
+[Rev 0 layout complete / IN boards order].
 
 ## Authors
+
 Omer Nachmani • Michael Kochubey
 
 The firmware is written by Omer Nachmani.
