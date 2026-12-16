@@ -2,8 +2,6 @@
 
 A programmable USB-A board that plugs straight into the host and can show up as a keyboard, a mouse, a read-only USB drive, or several of these at once. The first firmware version plays keyboard macros, for repetitive data entry, demos and QA testing. A USB network adapter mode (Ethernet over USB) will come later.
 
-Full schematic: [USB_Platform_POC_REV0.pdf](USB%20Platform%20POC_REV0.pdf)
-
 Co-developed by Michael Kochubey and Omer Nachmani.
 
 ### Top side
