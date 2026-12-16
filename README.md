@@ -27,7 +27,8 @@ Firmware in C is in progress.
 [Rev 0 layout complete / boards ordered].
 
 ## Authors
-Michael Kochubey • Omer Nachmani
+Omer Nachmani • Michael Kochubey
 
 The firmware is written by Omer Nachmani.
+
 Michael Kochubey designed the schematic and PCB and did the STM32 pin assignment.
