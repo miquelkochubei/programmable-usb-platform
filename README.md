@@ -13,7 +13,7 @@ Co-developed by Michael Kochubey and Omer Nachmani.
 ## Hardware
 
 - STM32U5A5 with an on-chip USB 2.0 High-Speed PHY (480 Mbit/s), for faster transfers in USB drive and network modes
-- ESP32-C6 (Wi-Fi 6, BLE 5) as a coprocessor. Data goes over 4-bit SDIO, and the MCU updates the ESP32 firmware over UART. The MCU also controls its power, reset and boot pin, so it can turn the radio off
+- ESP32-C6 (Wi-Fi 6, BLE 5) as a coprocessor. Data goes over 4-bit SDIO, and the MCU updates the ESP32 firmware over UART. The MCU also controls its power, reset and boot pin, so it can power the ESP32 down and keep Wi-Fi and BLE off.
 - 16 MB Quad-SPI NOR flash for macros and files
 
 ## PCB
