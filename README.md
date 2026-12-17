@@ -28,4 +28,4 @@ Rev 0 layout is complete and the boards are being ordered. Firmware in C is in p
 
 ## Authors
 
-[Michael Kochubey](https://www.linkedin.com/in/michael-kochubey-089662317/)
+[Michael Kochubey](https://www.linkedin.com/in/michael-kochubey-089662317/) and [Omer Nachmani](https://www.linkedin.com/in/omer-nachmani/)
