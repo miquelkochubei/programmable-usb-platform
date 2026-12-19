@@ -50,7 +50,11 @@ boxes open.
 | Reset source and debugger reset mode | Record reset_flags and RCC_CSR[31:25] together | | | |
 | Unexpected stop at Fault_Loop | Save stage, error, reset_flags and IPSR before resetting | | | |
 | HSE and PLL1R | 16 MHz and 160 MHz targets, specify method and tolerance | | | |
-| D1 and D2, PB15 while PB14 toggles | High released, low pressed | | | |
+| `io-diag` startup and progress | Stage 3, both errors zero, `ms` and `updates` advancing | | | |
+| D1 and D2 initial levels, D2 period | Both low at setup, 500 ms nominal D2 half-period, record tolerance | | | |
+| PB15 at both PB14 levels, UCPD_DBDIS | High released, low pressed, guard bit set | | | |
+| SW1 press, hold, bounce and release | D1 follows filtered state, one press and release pair in `g_io.history`, 20 ms nominal filter | | | |
+| SW1 held through reset | D1 low and count zero until stable release and fresh press | | | |
 | ESP regulator enabled, rail and module enable | Rail stable for at least 50 µs before EN rises | | | |
 
 ## Phase 08 USB log

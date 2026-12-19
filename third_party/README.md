@@ -1,9 +1,10 @@
-# Offline dependencies for usb-diag
+# Offline firmware dependencies
 
 Only the files named in [SHA256SUMS](SHA256SUMS) are vendored. Each source path
 below its component directory matches the upstream tree. The device stack,
 CDC-ACM class and STM32 DWC2 driver build directly with GCC. The native test
-substitutes an in-memory controller. The minimal image uses none of these files.
+substitutes an in-memory controller. The `io-diag` image uses only the two
+CMSIS header sets. The `minimal` image uses none of these files.
 
 | Directory | Source | Included files and license |
 |---|---|---|
@@ -15,4 +16,4 @@ substitutes an in-memory controller. The minimal image uses none of these files.
 Run `(cd third_party && sha256sum --strict -c SHA256SUMS)` to check the
 copies. For an update, review the revision, copy the required files unchanged,
 compare them with the new upstream tree, update this table and regenerate
-the manifest. Run the host tests, both ARM builds and the emulations again.
+the manifest. Run the host tests, all three ARM builds and the emulations again.

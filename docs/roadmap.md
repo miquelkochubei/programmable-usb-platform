@@ -13,37 +13,31 @@ and which observations must wait for hardware.
 | [Reset and fault reporting](minimal.md) in internal flash and SRAM | Real boot configuration, reset causes and SWD access |
 | [CDC-ACM diagnostic](usb-diag.md), Linux reader, simulated full-speed and high-speed transfers | Enumeration, interrupts, signal quality, actual speed and current |
 | [Reproducible bench kit](bench.md), host tests and Cortex-M33 emulation | Equipment, fixture orientation, power limits and first unit assignment |
-| Hardware design targets for the LEDs, button, NOR flash and ESP32-C6 | Board drivers, storage services, ESP firmware, application profiles and wireless operation |
+| [I/O diagnostic](io-diag.md), including button filtering and cross-checks between two interrupt sources | Actual pin levels, button bias, clock rates and interrupt delivery |
+| [Firmware architecture](firmware-architecture.md) and service boundaries | Storage drivers, ESP firmware, application profiles and wireless operation |
 
 ## Before the boards arrive
 
-The next four weeks are a proposed sequence. If the boards arrive early,
-start with phase 05 sign-off. Keep the two reference images independently
-buildable while developing peripheral code. A passing model test leaves its
-corresponding physical phase open.
+Week 1 is complete in software. **Next up is the NOR model in week 2.**
+The weeks describe a proposed order. If boards arrive early, start with
+phase 05 sign-off. Keep all three diagnostics independently buildable.
+A passing model test leaves the corresponding physical phase open.
 
 ### Week 1 · Firmware boundaries and board I/O
 
-Start with a button debounce test using a simulated clock and GPIO input.
-A held button should produce one press, even with contact bounce. Require
-a release before accepting the next press. Run these tests before connecting
-a real switch.
-
-- [ ] Define the split between [board access](../firmware/stm32/bsp/),
-  [application state](../firmware/stm32/app/) and [USB transport](../firmware/stm32/usb/).
-  Keep register access in the board layer. Give services explicit time and I/O inputs.
-- [ ] Add a separate peripheral test target. Implement GPIO, timer and
-  interrupt handling for both LEDs and the button. Test startup levels,
-  polarity, debounce, timer wraparound and a missing interrupt.
-- [ ] Define bounded event logging and error codes. Preserve the three
-  `g_boot` words and their offsets so existing SWD and USB readers still work.
-- [ ] Document the scheduling choice. Start from the existing no-OS loop,
-  estimate worst-case service delays and decide whether an RTOS is warranted
+- [x] Define [service boundaries](firmware-architecture.md) between board
+  access, application state and USB. Pass time and input samples explicitly.
+- [x] Build a separate [GPIO and timer diagnostic](io-diag.md). Test startup
+  levels, polarity, button bounce, held-at-reset, wrap and missing interrupts.
+- [x] Record eight recent events and latch the first I/O error in `g_io`.
+  Keep the three `g_boot` words and their offsets unchanged.
+- [x] Choose a cooperative loop for the diagnostics. Estimate sampling delay
+  and software work. Set [criteria for reconsidering an RTOS](firmware-architecture.md#scheduling-decision)
   before integrating storage and radio traffic.
 
-**Exit evidence.** Native tests replay the input traces deterministically.
-The ARM target builds. The existing diagnostics pass unchanged. LED
-polarity, button bias and possible interaction between the two await phase 07.
+**Exit evidence.** [Host and ARM tests](../evidence/07/io-diag.txt) passed
+with both reference binaries unchanged. Phase 07 still requires measurements
+of D1, D2, SW1 at both D2 levels and actual timing on the assembled board.
 
 ### Week 2 · External NOR flash and configuration
 
@@ -105,7 +99,7 @@ count. Missing devices and timeouts remain visible in the totals.
 |---|---|---|
 | 05 → 06 | Does the production revision match the fixture, and are the rails and current within the agreed limits? | Resolve the extra test points shown in the render. Verify unpowered continuity first. Stop on unexpected power behavior. |
 | 06 → 07 | Can we identify, reset and recover the MCU? | Record SWD identity, boot options and the independent ROM DFU result. Start with `minimal` and read `g_boot`. |
-| 07 → 08 | Do the real clocks and board I/O behave as expected? | Verify HSE and PLL separately, check both LEDs and the button, then connect `usb-diag`. Record actual bus speed and every connection attempt. |
+| 07 → 08 | Do the real clocks and board I/O behave as expected? | Run `io-diag` on MSIS, verify HSE and PLL separately, then connect `usb-diag`. Record actual bus speed and every connection attempt. |
 | 09 and 10 | Can each optional device work independently? | Verify NOR identity and readback separately from ESP power, UART and SDIO. Keep STM32 diagnostics available during failures. |
 | 11 | Does the combination survive faults? | Repeat power cycles and link interruptions. Retain current traces, host logs, failure reasons and recovery outcomes. |
 

@@ -22,6 +22,7 @@ def require(condition, message):
 
 def check_layout(directory, image, name):
     usb = name == "usb-diag"
+    io = name == "io-diag"
     elf = directory / f"{name}.elf"
     require((directory / f"{name}.map").stat().st_size > 0, "empty link map")
     with elf.open("rb") as f:
@@ -41,6 +42,8 @@ def check_layout(directory, image, name):
             "ELF entry and Thumb reset vector must both point to Reset_Handler")
     require(FLASH + 1024 <= reset < sym["_sidata"], "reset handler outside Flash code")
     overrides = {15: "SysTick_Handler", 16 + 73: "OTG_HS_IRQHandler"} if usb else {}
+    if io:
+        overrides = {15: "SysTick_Handler", 16 + 42: "TIM1_UP_IRQHandler"}
     for slot, handler in enumerate(handlers, 2):
         expected = 0 if slot in (8, 9, 10, 13) else sym[overrides.get(slot, "Default_Handler")] | 1
         require(handler == expected, f"unexpected value in vector {slot}")
@@ -57,6 +60,11 @@ def check_layout(directory, image, name):
     require(sizes.get("g_boot") == REPORT.size, "unexpected SWD report size")
     require(bss <= sym["g_boot"] <= bss_end - REPORT.size, "g_boot outside .bss")
     require("boot_probe_component" not in sym, "unexpected optional component probe")
+    for symbol in ("g_io", "io_run", "io_step", "TIM1_UP_IRQHandler"):
+        require((symbol in sym) == io, f"unexpected linkage for {symbol}")
+    if io:
+        require(sizes.get("g_io") == 128 and bss <= sym["g_io"] <= bss_end - 128,
+                "unexpected I/O report layout")
     for func in ("usb_run", "dcd_init", "dwc2_core_init", "cdcd_open", "usb_diag_poll",
                  "tud_descriptor_configuration_cb", "tud_descriptor_other_speed_configuration_cb"):
         require((func in sym) == usb, f"unexpected linkage for {func}")
@@ -134,13 +142,16 @@ def emulate(image, sym, name, csr, ready, expected, *, cfgr1=0, corrupt=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--image", choices=("minimal", "usb-diag"), default="minimal")
+    parser.add_argument("--image", choices=("minimal", "io-diag", "usb-diag"), default="minimal")
     parser.add_argument("--emulate", action="store_true")
     args = parser.parse_args()
     binary = (args.directory / f"{args.image}.bin").read_bytes()
     symbols = check_layout(args.directory, binary, args.image)
     if args.emulate and args.image == "usb-diag":
         from emulate_usb import exercise
+        exercise(binary, symbols)
+    elif args.emulate and args.image == "io-diag":
+        from emulate_io import exercise
         exercise(binary, symbols)
     elif args.emulate:
         emulate(binary, symbols, "normal", 0x0C006600, "11", (3, 0, 0x0C000000))

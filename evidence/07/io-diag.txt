@@ -1,0 +1,56 @@
+2026-12-19 | Phase 07 preparation | REV0 I/O software rehearsal
+Physical measurements pending. No board or probe used.
+
+From the project root, with Unicorn 2.1.4 installed for Python
+  ./tools/check.sh
+  for image in minimal io-diag usb-diag; do
+    python3 -B tests/arm/check_image.py "build/$image" --image "$image" --emulate
+  done
+  python3 tools/prepare_bench.py --emulate
+
+Host and link checks
+  23/23 native tests passed. The seven new cases cover switch bounce,
+  held-at-reset, 32-bit wrap, a sampling gap, missing TIM1, missing
+  SysTick and bounded history. All three ARM images passed their layout,
+  vector and symbol checks and their respective emulation suites.
+  The minimal and usb-diag BIN hashes match phase 05 for each toolchain.
+  Both compilers produced identical BIN files across independent builds
+  with the same compiler. Use a fresh BUILD_ROOT when switching compilers.
+  The extracted public software kit passed all 84 manifest checks.
+  Rebuilding that snapshot with GCC 16.2.0 reproduced all three BIN files.
+
+Native sanitizer check, Clang 23.1.5, 23/23 passed
+  CC=clang CFLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' \
+    ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 \
+    BUILD_ROOT="$(mktemp -d)" ./tools/check.sh host
+
+io-diag BIN, Debug configuration, 2308 bytes with either compiler
+  Arm GNU GCC 16.2.0
+  52ec96d12bb7a78476e252e9c7981662579c0835dfbfe4a7c88cd2e808f121a5
+  GNU Tools for STM32, GCC 14.3.1
+  ab0d3a23b4b9f079cc7e5ddee34d3d089dd2f1afcf9e1c1fda32ca7fa17f2b34
+  MSP 0x200c0000, reset 0x08000401, g_boot 0x20000004, g_io 0x20000018.
+  Resolve symbols again from the matching ELF after any rebuild.
+
+Cortex-M33 synthetic inputs, same outcomes with both compilers
+  Case            Step   error   ms   updates   presses   LED mask
+  icscr            530     0    530      53        2          2
+  wrong_range     init     1    No GPIO writes
+  prescaler       init     1    No GPIO writes
+  guard_denied    init     2    No GPIO writes
+  guard_lost       501     2    500      50        2          0
+  missing_timer     30     4     30       0        0          0
+  missing_tick      30     5      0       3        0          0
+
+  At step 500 the second accepted press and heartbeat set both LED bits.
+  The guard_lost case clears both on the next wake before taking a sample.
+  All three runtime failures stopped the timers and returned to Idle_Loop.
+  The longest observed synthetic step took 140 instructions with GCC 16
+  and 141 with GCC 14, including direct handler calls. The harness supplies
+  register values and calls the vectors with a saved thread context.
+  No NVIC arbitration, exception entry timing or physical GPIO is modeled.
+
+Open on hardware
+  Confirm boot options, pin polarity, PB15 at both PB14 levels, switch
+  behavior, delivered interrupts, clock rates and timing under load.
+  Use docs/io-diag.md and tests/hil/run-template.md for the physical run.

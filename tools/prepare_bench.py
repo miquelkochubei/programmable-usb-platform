@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild, compare and package the two REV0 lab images without accessing hardware."""
+"""Rebuild, compare and package the REV0 lab images without accessing hardware."""
 
 import argparse
 import hashlib
@@ -15,7 +15,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGES = ("minimal", "usb-diag")
+IMAGES = ("minimal", "io-diag", "usb-diag")
 
 
 def digest(path):
@@ -60,6 +60,7 @@ def prepare(kit, work, emulate):
         "REV0 STM32U5A5RJT6 software kit, lab use only. No physical validation.",
         "Equipment, pad orientation, boot options and power limits pending.",
         "minimal phase 03 (identify by SHA-256, no embedded version)",
+        "io-diag (identify by SHA-256, SWD only, drives LED outputs)",
         f"usb-diag {version} VID/PID {vid}/{pid}",
         f"Python {platform.python_version()}",
     ]
@@ -70,7 +71,7 @@ def prepare(kit, work, emulate):
     # Build the snapshot itself so stale caches and files outside the kit cannot supply inputs.
     log = []
     for name in ("first", "second"):
-        print(f"Running host tests and both ARM builds ({name})...", flush=True)
+        print(f"Running host tests and all ARM builds ({name})...", flush=True)
         log.append(run("bash", "tools/check.sh", cwd=kit, BUILD_ROOT=str(work / name)))
     cache = (work / "first/host/CMakeCache.txt").read_text().splitlines()
     compiler = next(line.split("=", 1)[1] for line in cache if line.startswith("CMAKE_C_COMPILER:"))
@@ -120,7 +121,7 @@ def archive(kit, output):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--emulate", action="store_true", help="also run both images under Unicorn")
+    parser.add_argument("--emulate", action="store_true", help="also run each image under Unicorn")
     parser.add_argument("--output", type=Path, default=ROOT / "build/bench")
     options = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="rev0-") as directory:

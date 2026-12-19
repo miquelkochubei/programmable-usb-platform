@@ -5,7 +5,7 @@
 .fpu softvfp
 .thumb
 
-/* Both images keep a full 1 KiB vector block. */
+/* All images keep a full 1 KiB vector block. */
 .section .isr_vector,"a",%progbits
 .balign 1024
 .word _estack, Reset_Handler
@@ -16,12 +16,20 @@
 .word Default_Handler, Default_Handler, 0
 #ifdef USB_DIAG
 #include "usb_irq.h"
+#define DEVICE_IRQ REV0_OTG_IRQ
+#define DEVICE_HANDLER OTG_HS_IRQHandler
+#elif defined(IO_DIAG)
+#include "io_board.h"
+#define DEVICE_IRQ REV0_TIM1_UP_IRQ
+#define DEVICE_HANDLER TIM1_UP_IRQHandler
+#endif
+#ifdef DEVICE_IRQ
 .word Default_Handler, SysTick_Handler
-.rept REV0_OTG_IRQ
+.rept DEVICE_IRQ
     .word Default_Handler
 .endr
-.word OTG_HS_IRQHandler
-.rept 239 - REV0_OTG_IRQ
+.word DEVICE_HANDLER
+.rept 239 - DEVICE_IRQ
     .word Default_Handler
 .endr
 #else

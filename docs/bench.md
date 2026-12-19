@@ -23,15 +23,15 @@ python3 tools/usb_status.py --help
 ```
 
 Every checksum should pass. Keep the ZIP checksum with the run. The kit
-contains `images/{minimal,usb-diag}.{elf,bin,map}`, the exact build inputs,
+contains `images/{minimal,io-diag,usb-diag}.{elf,bin,map}`, the exact build inputs,
 `checks.log`, a Linux status reader and a blank run sheet.
-Use each ELF with its own BIN. Identify `minimal` by
-SHA-256. The USB version is also recorded in `firmware/stm32/usb/version.txt`.
+Use each ELF with its own BIN. Identify `minimal` and
+`io-diag` by SHA-256. The USB version is also recorded in `firmware/stm32/usb/version.txt`.
 
 To repeat the software checks, run `bash tools/check.sh` in the extracted
 directory with the compiler versions and USB IDs from `BUILD.txt`. Set
 `USB_VID` and `USB_PID` together in the environment for custom IDs. Compare
-`build/minimal/minimal.bin` and `build/usb-diag/usb-diag.bin` with `images/`.
+each `build/<image>/<image>.bin` with the corresponding BIN in `images/`.
 ELF debug data and link maps can contain build paths.
 
 ## Equipment to confirm before phase 06
@@ -70,14 +70,22 @@ openocd -f interface/stlink.cfg -f target/stm32u5x.cfg -c 'echo [target names]; 
    outside the agreed tolerance, unexpected heating or ESP back-power.
    Capture the STM32 rail relative to ground, the ESP regulator enable and
    the ESP supply rail.
-5. Check SWD identity and actual boot options before using either image.
-   Both assume internal flash at `0x08000000` with TrustZone disabled.
+5. Check SWD identity and actual boot options before using any image.
+   All three assume internal flash at `0x08000000` with TrustZone disabled.
    Confirm ROM DFU entry and return to normal boot independently using the
    STM32U59/5A section of [ST AN2606](https://www.st.com/resource/en/application_note/an2606-introduction-to-system-memory-boot-mode-stmicroelectronics.pdf).
 6. In phase 07 use `minimal` first. Expect `g_boot.stage == 3` and
    `g_boot.error == 0` at `Idle_Loop`. Record `p/x g_boot` and
-   `x/wx 0x46020cf4` in GDB. Verify HSE and PLL operation separately.
-   In phase 08 use `usb-diag` after those checks.
+   `x/wx 0x46020cf4` in GDB.
+7. Still in phase 07, run `io-diag` on MSIS. This image drives both LEDs.
+   Expect D2 to toggle every 500 ms nominally. Check that PB15 stays high
+   with SW1 released at both D2 levels. Hold and release SW1. Expect D1 to
+   follow the filtered press and `g_io.presses` to increment once. Reset with
+   SW1 down and check that it takes a stable release and a new press to count.
+   Save `p/x g_boot` and `p g_io` with the matching ELF. Expect stage 3,
+   zero errors and advancing `ms` and `updates`. Use the run sheet for details.
+8. Verify HSE and PLL operation separately. In phase 08 use `usb-diag` after
+   those checks.
 
 ## Phase 08 USB observation
 

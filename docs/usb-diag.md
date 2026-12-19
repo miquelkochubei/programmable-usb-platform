@@ -19,7 +19,7 @@ arm-none-eabi-nm -n build/usb-diag/usb-diag.elf | grep -E 'g_boot|usb_run|OTG_HS
 
 Only the emulation command needs Unicorn. The other outputs are
 `build/usb-diag/usb-diag.bin` and `build/usb-diag/usb-diag.map`. A single
-`./tools/check.sh` runs the host tests and builds and checks both images.
+`./tools/check.sh` runs the host tests and checks all three images.
 
 The default `0xCAFE/0x4001` follows the
 [TinyUSB example convention](https://github.com/hathach/tinyusb/blob/0.21.0/examples/device/cdc_dual_ports/src/usb_descriptors.c).
@@ -31,10 +31,10 @@ number. Identify the unit by the labeled board and the physical host port.
 
 ## Startup and SWD diagnosis
 
-The [reset path](minimal.md#from-reset-to-the-debugger) is shared. Only
-`usb-diag` enables SysTick and OTG_HS (IRQ 73, vector slot 89) and reserves
-8 KiB for the stack. After the memory and MSIS checks pass, the
-[board code](../firmware/stm32/bsp/usb_board.c) sets up the internal HS
+The [reset path](minimal.md#from-reset-to-the-debugger) is shared. Both
+`usb-diag` and [`io-diag`](io-diag.md) use SysTick. Only `usb-diag` enables
+OTG_HS (IRQ 73, vector slot 89) and reserves 8 KiB for the stack.
+After the memory and MSIS checks pass, the [board code](../firmware/stm32/bsp/usb_board.c) sets up the internal HS
 PHY. It leaves PA2, PA3, U2 boot, UART, SDIO, U3 and LED pins alone.
 
 | Stage | What to inspect if the report stops here |

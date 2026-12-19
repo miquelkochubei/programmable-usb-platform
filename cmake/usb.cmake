@@ -23,9 +23,7 @@ target_include_directories(tinyusb PUBLIC "${usb}")
 target_include_directories(tinyusb SYSTEM PUBLIC "${tiny}")
 if(CMAKE_CROSSCOMPILING)
     target_sources(tinyusb PRIVATE "${dwc2}/dcd_dwc2.c" "${dwc2}/dwc2_common.c")
-    target_include_directories(tinyusb SYSTEM PUBLIC
-        "${vendor}/cmsis-u5/Include" "${vendor}/cmsis-core/CMSIS/Core/Include")
-    target_compile_definitions(tinyusb PUBLIC STM32U5A5xx)
+    target_link_libraries(tinyusb PUBLIC cmsis)
     target_compile_options(tinyusb PRIVATE -Os)
 endif()
 

@@ -21,7 +21,7 @@ combined behavior. Keep results from development boards separate from REV0.
 | 02 · Reset | Complete in software | The [reset diagnostic](minimal.md) uses internal memory and reads the reset clock. [Three injected RCC cases with two compilers](../evidence/02/startup.txt). |
 | 03 · Fault reporting | Complete in software | [Three-word report](minimal.md#read-the-boot-report) with stage, error or exception, and reset flags. [Host and Cortex-M33 results](../evidence/03/diagnostics.txt) cover bounded clock checks, a simulated missing component on the host and direct handler entry in emulation. |
 | 04 · USB reporting | Complete in software | [CDC-ACM version and status](usb-diag.md) with FS/HS descriptor tests and host handling of valid, truncated and absent replies. [Results](../evidence/04/usb-diag.txt). Physical USB testing is phase 08. |
-| 05 · Bench preparation | Kit verified, equipment and pad orientation pending | [Two clean builds, versions and hashes](../evidence/05/bench.txt), [equipment checklist](bench.md) and [run record](../tests/hil/run-template.md) prepared. Confirm the actual probe, fixture alignment and approved power limits before connecting a unit. |
+| 05 · Bench preparation | Kit verified, equipment and pad orientation pending | [Original kit](../evidence/05/bench.txt), [I/O extension](../evidence/07/io-diag.txt), [equipment checklist](bench.md) and [run record](../tests/hil/run-template.md) prepared. Confirm the actual probe, fixture alignment and approved power limits before connecting a unit. |
 
 ## When boards arrive
 
@@ -31,7 +31,7 @@ module and U3 the external NOR flash.
 | Phase | Acceptance criteria | Evidence to retain |
 |---|---|---|
 | 06 · Power and recovery | With the approved current limit, verify rails, SWD device ID, ROM DFU entry and return to normal boot. | Unpowered checks, supply traces, SWD and USB logs, boot options. |
-| 07 · STM32 | Reach `main`, read `g_boot` after reset and repeat. Test HSE and PLL separately from `minimal`. Check both LEDs and PB15 with SW1 released and pressed. | Register values, measured clocks and LED/button observations. |
+| 07 · STM32 | Reach `main`, read `g_boot` after reset and repeat. Run [`io-diag`](io-diag.md) on MSIS. Check both LEDs and SW1 at both D2 levels. Verify HSE and PLL separately. | Register values, `g_io` history, measured clocks, heartbeat period and button observations. |
 | 08 · USB | Enumerate `usb-diag`, read the expected version and reconnect. The initial internal target is 20 consecutive cold connections on an identified host. | Per-connection result, negotiated speed and host log. |
 | 09 · NOR flash (U3) | Read JEDEC ID first. Restrict write tests to an approved empty region. Compare data after power cycling. | ID, address range and readback comparison. |
 | 10 · ESP32-C6 (U2) | Confirm power, reset and boot straps, then UART and four-bit SDIO. U1 diagnostics must survive an unavailable module. | 3V3_ESP and EN traces, UART and SDIO logs. |
