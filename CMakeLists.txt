@@ -73,17 +73,55 @@ if(NOT CMAKE_CROSSCOMPILING)
     add_test(NAME usb.reader COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/host/test_reader.py" "$<TARGET_FILE:test_usb>")
     set_tests_properties(usb.device usb.reader PROPERTIES TIMEOUT 15)
+    add_library(tinyusb_hid STATIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src/tusb.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src/common/tusb_fifo.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src/device/usbd.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src/class/hid/hid_device.c")
+    target_include_directories(tinyusb_hid PUBLIC "${stm32}/usb")
+    target_include_directories(tinyusb_hid SYSTEM PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src")
+    target_compile_definitions(tinyusb_hid PUBLIC HID_LAB_IMAGE)
+    add_executable(test_hid_usb tests/host/test_hid_usb.c
+        "${stm32}/usb/hid_descriptors.c" "${stm32}/usb/hid_lab_usb.c")
+    target_compile_definitions(test_hid_usb PRIVATE REV0_VID=0xCAFE REV0_PID=0x4002)
+    target_compile_options(test_hid_usb PRIVATE ${warnings} -UNDEBUG)
+    target_link_libraries(test_hid_usb PRIVATE tinyusb_hid hid_lab)
+    add_test(NAME hid.usb COMMAND test_hid_usb)
+    set_tests_properties(hid.usb PROPERTIES TIMEOUT 5)
+    add_library(tinyusb_composite STATIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src/tusb.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src/common/tusb_fifo.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src/device/usbd.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src/class/cdc/cdc_device.c"
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src/class/hid/hid_device.c")
+    target_include_directories(tinyusb_composite PUBLIC "${stm32}/usb")
+    target_include_directories(tinyusb_composite SYSTEM PUBLIC
+        "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src")
+    target_compile_definitions(tinyusb_composite PUBLIC COMPOSITE_LAB_IMAGE)
+    add_executable(test_composite_usb tests/host/test_hid_usb.c
+        "${stm32}/usb/hid_descriptors.c" "${stm32}/usb/hid_lab_usb.c"
+        "${stm32}/usb/usb_diag.c")
+    target_compile_definitions(test_composite_usb PRIVATE REV0_VID=0xCAFE REV0_PID=0x4003
+        REV0_VERSION="${version}")
+    target_compile_options(test_composite_usb PRIVATE ${warnings} -UNDEBUG)
+    target_link_libraries(test_composite_usb PRIVATE tinyusb_composite hid_lab boot)
+    add_test(NAME composite.usb COMMAND test_composite_usb)
+    set_tests_properties(composite.usb PROPERTIES TIMEOUT 5)
     add_test(NAME bench.record COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/host/test_run_record.py")
     set_tests_properties(bench.record PROPERTIES TIMEOUT 5)
+    add_test(NAME policy.snapshot COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/host/test_policy_snapshot.py")
+    set_tests_properties(policy.snapshot PROPERTIES TIMEOUT 5)
     return()
 endif()
 
 enable_language(ASM)
 find_program(ARM_SIZE arm-none-eabi-size REQUIRED)
 set(layout "${stm32}/bsp/stm32u5a5rj.ld")
-set(REV0_IMAGE "minimal" CACHE STRING "Build minimal, io-diag, nor-diag or usb-diag")
-if(NOT REV0_IMAGE MATCHES "^(minimal|io-diag|nor-diag|usb-diag)$")
+set(REV0_IMAGE "minimal" CACHE STRING "Build minimal, io-diag, nor-diag, usb-diag, hid-lab or composite-lab")
+if(NOT REV0_IMAGE MATCHES "^(minimal|io-diag|nor-diag|usb-diag|hid-lab|composite-lab)$")
     message(FATAL_ERROR "Unknown REV0 image")
 endif()
 set(image "${REV0_IMAGE}")
@@ -107,6 +145,22 @@ if(image STREQUAL "usb-diag")
     target_compile_options(usb-diag PRIVATE -Os)
     target_link_options(usb-diag PRIVATE -Wl,--defsym=__usb_diag=1)
     target_link_libraries(usb-diag PRIVATE c gcc)
+elseif(image STREQUAL "hid-lab")
+    include(cmake/usb.cmake)
+    add_hid_device(hid-lab)
+    target_sources(hid-lab PRIVATE "${stm32}/bsp/usb_board.c"
+        "${stm32}/bsp/hid_board.c")
+    target_compile_options(hid-lab PRIVATE -Os)
+    target_link_options(hid-lab PRIVATE -Wl,--defsym=__usb_diag=1)
+    target_link_libraries(hid-lab PRIVATE cmsis c gcc)
+elseif(image STREQUAL "composite-lab")
+    include(cmake/usb.cmake)
+    add_composite_device(composite-lab)
+    target_sources(composite-lab PRIVATE "${stm32}/bsp/usb_board.c"
+        "${stm32}/bsp/hid_board.c")
+    target_compile_options(composite-lab PRIVATE -Os)
+    target_link_options(composite-lab PRIVATE -Wl,--defsym=__usb_diag=1)
+    target_link_libraries(composite-lab PRIVATE cmsis c gcc)
 elseif(image STREQUAL "io-diag")
     target_sources(io-diag PRIVATE "${io_source}" "${stm32}/bsp/io_board.c")
     target_compile_definitions(io-diag PRIVATE IO_DIAG)

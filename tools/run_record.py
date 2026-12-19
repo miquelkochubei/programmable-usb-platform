@@ -82,6 +82,7 @@ def main():
     parser.add_argument("--unit")
     parser.add_argument("--image", type=Path, help="exact programmed BIN for hashing")
     parser.add_argument("--expect", help="expected USB diagnostic version")
+    parser.add_argument("--profile", choices=("usb-diag", "comp-lab"), default="usb-diag")
     parser.add_argument("--mode", choices=("cold", "warm"))
     parser.add_argument("--power-off-evidence", help="operator log path for a cold trial")
     parser.add_argument("--host-log", type=Path, help="saved kernel or policy log for this trial")
@@ -107,7 +108,8 @@ def main():
             token = secrets.token_hex(4).upper()
             usb = usb_metadata(args.device)
             try:
-                query = usb_status.query(args.device, token, args.expect, 2.0)
+                query = usb_status.query(args.device, token, args.expect, 2.0,
+                                         args.profile)
             except OSError as error:
                 query = {"result": "io_error", "detail": str(error)}
             trial = {

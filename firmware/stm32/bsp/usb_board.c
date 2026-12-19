@@ -1,6 +1,10 @@
 #include "stm32u5xx.h"
 #include "tusb.h"
-#include "usb_diag.h"
+#include "usb_diag.h" /* usb_run declaration */
+#if defined(HID_LAB_IMAGE) || defined(COMPOSITE_LAB_IMAGE)
+#include "hid_board.h"
+#include "hid_lab_usb.h"
+#endif
 #include "usb_irq.h"
 
 _Static_assert(OTG_HS_IRQn == REV0_OTG_IRQ, "startup vector and device header disagree");
@@ -132,6 +136,13 @@ void usb_run(volatile struct boot_report *report)
         report->error = BOOT_COMPONENT_TIMEOUT;
         return;
     }
+#if defined(HID_LAB_IMAGE) || defined(COMPOSITE_LAB_IMAGE)
+    if (!hid_board_init()) {
+        report->error = BOOT_USB_INIT_ERROR;
+        return;
+    }
+    hid_lab_usb_init(milliseconds, hid_board_button_down());
+#endif
     report->stage = BOOT_USB_STACK;
     SCB->VTOR = FLASH_BASE;
     __DSB();
@@ -152,7 +163,15 @@ void usb_run(volatile struct boot_report *report)
     report->stage = BOOT_READY;
     for (;;) {
         tud_task();
+#if defined(HID_LAB_IMAGE) || defined(COMPOSITE_LAB_IMAGE)
+        hid_lab_usb_poll(milliseconds, hid_board_button_down());
+        hid_board_set_armed(hid_lab_usb_armed());
+#ifdef COMPOSITE_LAB_IMAGE
         usb_diag_poll(report);
+#endif
+#else
+        usb_diag_poll(report);
+#endif
         __WFI(); /* SysTick also wakes us if an event arrived just before sleep. */
     }
 }

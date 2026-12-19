@@ -3,7 +3,11 @@
 
 /* One outstanding request. The host supplies a fresh eight-digit hex token. */
 #define REQUEST "STATUS "
+#ifdef COMPOSITE_LAB_IMAGE
+#define PREFIX "REV0 comp-lab " REV0_VERSION " "
+#else
 #define PREFIX "REV0 usb-diag " REV0_VERSION " "
+#endif
 enum {
     TOKEN_LEN = 8,
     REQUEST_LEN = sizeof(REQUEST) - 1 + TOKEN_LEN,

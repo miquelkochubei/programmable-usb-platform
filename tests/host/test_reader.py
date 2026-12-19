@@ -18,12 +18,14 @@ DEVICE = ROOT / "build/host/test_usb"
 
 
 class ReaderTest(unittest.TestCase):
-    def exchange(self, result, code, modify=lambda data: data, *, version=VERSION):
+    def exchange(self, result, code, modify=lambda data: data, *, version=VERSION,
+                 profile="usb-diag"):
         master, slave = os.openpty()
         self.addCleanup(os.close, master)
         self.addCleanup(os.close, slave)
         original = termios.tcgetattr(slave)
-        cmd = [sys.executable, READER, os.ttyname(slave), "--expect", version, "--timeout", "0.5"]
+        cmd = [sys.executable, READER, os.ttyname(slave), "--expect", version,
+               "--timeout", "0.5", "--profile", profile]
         with subprocess.Popen(cmd, stdout=subprocess.PIPE) as reader:
             request = b""
             while len(request) < 17:
@@ -83,6 +85,13 @@ class ReaderTest(unittest.TestCase):
                               stdout=subprocess.PIPE, check=False)
         self.assertEqual(proc.returncode, 8)
         self.assertEqual(json.loads(proc.stdout)["result"], "io_error")
+
+    def test_composite_profile(self):
+        as_composite = lambda wire: wire.replace(b"usb-diag", b"comp-lab")
+        status = self.exchange("ok", 0, as_composite, profile="comp-lab")
+        self.assertEqual(status["profile"], "comp-lab")
+        status = self.exchange("profile_mismatch", 9, as_composite)
+        self.assertEqual(status["received_profile"], "comp-lab")
 
 
 if __name__ == "__main__":

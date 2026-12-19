@@ -15,7 +15,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGES = ("minimal", "io-diag", "nor-diag", "usb-diag")
+IMAGES = ("minimal", "io-diag", "nor-diag", "usb-diag", "hid-lab", "composite-lab")
 
 
 def digest(path):
@@ -42,6 +42,7 @@ def snapshot(kit):
         "firmware/stm32/storage/*.[ch]", "firmware/common/*.[ch]",
         "firmware/stm32/usb/*.[ch]", "firmware/stm32/usb/version.txt", "tests/arm/*.py",
         "tests/host/*.c", "tests/host/*.py", "tools/check.sh", "tools/usb_status.py",
+        "tools/usb_policy_snapshot.py",
         "tests/hil/run-template.md", "tests/fixtures/*.json", "tools/run_record.py",
     ):
         files.extend(ROOT.glob(pattern))
@@ -51,7 +52,9 @@ def snapshot(kit):
         shutil.copy2(source, target)
     guide = (ROOT / "docs/bench.md").read_text()
     (kit / "README.md").write_text(
-        guide.replace("[the read-only NOR probe](nor-diag.md)", "the read-only NOR probe"))
+        guide.replace("[the read-only NOR probe](nor-diag.md)", "the read-only NOR probe")
+        .replace("[security experiment](security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device)",
+                 "security experiment"))
 
 
 def prepare(kit, work, emulate):
@@ -59,14 +62,16 @@ def prepare(kit, work, emulate):
     snapshot(kit)
     version = (kit / "firmware/stm32/usb/version.txt").read_text().strip()
     vid = os.environ.get("USB_VID") or "0xCAFE"
-    pid = os.environ.get("USB_PID") or "0x4001"
+    pid = os.environ.get("USB_PID")
     info = [
         "REV0 STM32U5A5RJT6 software kit, lab use only. No physical validation.",
         "Equipment, pad orientation, boot options and power limits pending.",
         "minimal phase 03 (identify by SHA-256, no embedded version)",
         "io-diag (identify by SHA-256, SWD only, drives LED outputs)",
         "nor-diag (identify by SHA-256, SWD only, reads JEDEC ID and 16 bytes)",
-        f"usb-diag {version} VID/PID {vid}/{pid}",
+        f"usb-diag {version} VID/PID {vid}/{pid or '0x4001'}",
+        f"hid-lab VID/PID {vid}/{pid or '0x4002'}",
+        f"composite-lab {version} VID/PID {vid}/{pid or '0x4003'}",
         f"Python {platform.python_version()}",
     ]
     for tool in ("cmake", "ninja", "arm-none-eabi-gcc", "arm-none-eabi-ld"):

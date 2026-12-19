@@ -14,7 +14,7 @@
 .endr
 .word 0, 0, 0
 .word Default_Handler, Default_Handler, 0
-#ifdef USB_DIAG
+#if defined(USB_DIAG) || defined(HID_LAB_IMAGE) || defined(COMPOSITE_LAB_IMAGE)
 #include "usb_irq.h"
 #define DEVICE_IRQ REV0_OTG_IRQ
 #define DEVICE_HANDLER OTG_HS_IRQHandler

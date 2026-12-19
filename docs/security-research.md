@@ -1,10 +1,10 @@
 # Offensive security research plan
 
-**Proposed lab work.** The research question is what access a person with
-brief physical access to a USB port receives under a defined endpoint
-policy, and whether the defender can account for each decision. The current
-firmware provides CDC diagnostics. The additional USB profiles and studies
-below are planned. No endpoint assessment results are claimed.
+**Implemented pre-board experiment, pending physical validation.** The
+research question is what access a person with brief physical access to a
+USB port receives under a defined endpoint policy, and whether the defender
+can account for each decision. Three independently built USB profiles now
+support a controlled comparison. No endpoint assessment result is claimed.
 
 ## Scope and baseline
 
@@ -27,13 +27,49 @@ A missing CDC reply alone cannot establish that a security control blocked
 the device. First confirm that the known-good control succeeds and record
 whether the device enumerated, a driver bound and the reader opened the port.
 
+## First attack mechanism: an extra function inside a composite device
+
+**Hypothesis.** A policy configured for one USB function or one device
+identity might permit an additional HID interface when both are presented
+as one composite device. This is a test question, not a claim of a bypass.
+The attacker-controlled surface is the device's descriptors and interfaces;
+the security decision belongs to the host. Linux supports both whole-device
+and [per-interface authorization](https://docs.kernel.org/usb/authorization.html),
+so record both before interpreting a trial.
+
+| Firmware image | Example lab ID | Declared interfaces | Triggered action |
+|---|---|---|---|
+| `usb-diag` | `CAFE:4001` | CDC control + data | Version and status request only |
+| `hid-lab` | `CAFE:4002` | HID boot keyboard | One F13 press/release after local arm and trigger |
+| `composite-lab` | `CAFE:4003` | CDC control + data + HID boot keyboard | Independent CDC status and local HID marker |
+
+Use the same isolated host and policy revision for each trial. Before
+attaching a profile, write the expected decision for the device and each
+interface. After attachment, save enumeration and interface binding with
+`python3 tools/usb_policy_snapshot.py <port> --output <trial>.json`.
+The tool reads the selected device in `/sys/bus/usb/devices`; it does not
+change authorization. An interface's `authorized` value, driver symlink and
+`access_observed` field are deliberately separate. A missing driver is not
+proof that the policy denied it. Record an input event only in a dedicated
+receiver after the operator's local trigger, and correlate policy or alert
+logs with the same attachment. Stop and classify the trial as inconclusive
+if the firmware fails to enumerate, the selected port is uncertain or
+telemetry is missing.
+
+The pre-board [host tests](../tests/host/test_hid_usb.c) exercise real TinyUSB
+enumeration and CDC/HID transfers through an in-memory controller at full
+and high speed. The [policy snapshot test](../tests/host/test_policy_snapshot.py)
+checks a synthetic Linux sysfs tree with CDC allowed and HID denied. These
+tests establish the device's intended behavior and the collector's data
+model; they do not test a real endpoint control or the physical USB path.
+
 ## Experiments and development tasks
 
 | Study | Build or prepare | Comparison and deliverable |
 |---|---|---|
-| USB admission policy | A profile inventory and a collector for device and interface decisions | Compare explicitly allowed and denied lab profiles on the same host. Produce an expected-versus-observed table, with inconclusive runs marked separately. |
-| Composite-device trust | A fixed, documented composite descriptor and a harmless receiver for each interface | Compare individually approved functions with the same functions grouped together. Report driver binding, effective access and policy evidence per interface. |
-| HID visibility | The [local-trigger F13 controller](hid-lab.md), a physical button and activity indication, plus a dedicated test window with an event counter | Compare an idle connection with one operator-triggered test event. Verify that the receiver sees exactly the intended event and that disconnect leaves no input active. |
+| USB admission policy | The implemented profile inventory and [read-only Linux snapshot](../tools/usb_policy_snapshot.py); policy log adapter still planned | Compare explicitly allowed and denied lab profiles on the same host. Produce an expected-versus-observed table, with inconclusive runs marked separately. |
+| Composite-device trust | The implemented CDC+HID image and a dedicated receiver for each interface | Compare individually approved functions with the same functions grouped together. Report driver binding, effective access and policy evidence per interface. |
+| HID visibility | The [local-trigger F13 image](hid-lab.md), a physical button and activity indication, plus a dedicated test window with an event counter | Compare an idle connection with one operator-triggered test event. Verify that the receiver sees exactly the intended event and that disconnect leaves no input active. |
 | Removable-media policy | A read-only volume with synthetic files and a known manifest | Compare mount decisions, read access, write refusal and endpoint events against the configured policy. Check fixture integrity after the run. |
 | Detection and recovery | A timeline joining device status, host enumeration, policy logs and alert timestamps | Compare cold attach, warm reset and reconnect. Measure missing events, duplicate alerts and observation delay. Record recovery after an interrupted session. |
 | Platform self-protection | A review of the USB, radio, configuration and firmware-update trust boundaries | Test unpaired status requests, invalid configurations and interrupted updates with fixtures. Verify local stop, recovery and preservation of the last valid state. |

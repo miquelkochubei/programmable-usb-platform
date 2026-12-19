@@ -1,0 +1,33 @@
+2026-12-19 | HID and composite USB security lab profiles | Software only
+
+Commands:
+  /usr/bin/python3 tools/prepare_bench.py --emulate --output /tmp/usb-sync.6oCWFF3a/pubkit-verified
+  cmake -S . -B /tmp/usb-security-sanitize -G Ninja -DCMAKE_C_COMPILER=clang \
+    -DCMAKE_C_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer' \
+    -DCMAKE_EXE_LINKER_FLAGS='-fsanitize=address,undefined'
+  cmake --build /tmp/usb-security-sanitize
+  ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 \
+    ctest --test-dir /tmp/usb-security-sanitize --output-on-failure --no-tests=error
+
+Observed: 45/45 native tests passed, including real TinyUSB HID and
+CDC+HID enumeration through an in-memory device controller at full and high
+speed. The tests verify the separate profiles, a local two-second arm, one
+F13 press and neutral release, CDC status exchange in the composite image,
+and a synthetic Linux sysfs snapshot where CDC interfaces are authorized
+and HID is denied. Clang AddressSanitizer and UBSan also passed 45/45 tests.
+
+The kit builder checked third-party hashes, ran two independent clean builds
+of all six Arm images, confirmed byte-identical BIN pairs, exercised reset
+and peripheral initialization with synthetic Cortex-M33 register inputs,
+and verified the extracted ZIP checksum. Arm GCC 16.2.0 BIN SHA-256:
+  minimal        72d59a3d1ce8678a30b83400816daff63abcb0e7e2d2b610eb59aec648da4a86
+  io-diag        52ec96d12bb7a78476e252e9c7981662579c0835dfbfe4a7c88cd2e808f121a5
+  nor-diag       31c26d714e5cf3b56ff46a3afdac2ae087c0f847a8863cdd61196f84550154a9
+  usb-diag       bffe88918d9b37eb395e21e7ed694a1ec92709a80adebc7cf27413a0055badde
+  hid-lab        f9c5b9d72df36ae8c99fa84940ef81a9fd5ffee29c8016a0308738b7314a6a18
+  composite-lab  02fc3547a76d5671958189bb78795c699b952342945e56372f4befdc027c2b49
+
+The original four BIN hashes match the pre-security checkpoint. The
+provisional IDs CAFE:4001, CAFE:4002 and CAFE:4003 are lab examples.
+No physical board, USB host input event, policy decision or detection result
+was observed. These are the next acceptance boundaries after board bring-up.

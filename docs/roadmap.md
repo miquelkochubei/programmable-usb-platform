@@ -11,10 +11,10 @@ and which observations must wait for hardware.
 | Current baseline | Still open |
 |---|---|
 | [Reset and fault reporting](minimal.md) in internal flash and SRAM | Real boot configuration, reset causes and SWD access |
-| [CDC-ACM diagnostic](usb-diag.md), Linux reader, simulated full-speed and high-speed transfers | Enumeration, interrupts, signal quality, actual speed and current |
+| [CDC-ACM diagnostic](usb-diag.md), [HID lab](hid-lab.md) and CDC+HID composite images, with simulated full-speed and high-speed transfers | Enumeration, interrupts, signal quality, actual speed, HID input event and current |
 | [Reproducible bench kit](bench.md), host tests and Cortex-M33 emulation | Equipment, fixture orientation, power limits and first unit assignment |
 | [I/O diagnostic](io-diag.md), including button filtering and cross-checks between two interrupt sources | Actual pin levels, button bias, clock rates and interrupt delivery |
-| [Firmware architecture](firmware-architecture.md), NOR model and ESP UART health protocol | Physical storage and ESP integration, application profiles and wireless operation |
+| [Firmware architecture](firmware-architecture.md), NOR model and ESP UART health protocol | Physical storage and ESP integration, additional application profiles and wireless operation |
 
 ## Before the boards arrive
 
@@ -22,14 +22,15 @@ Week 1 is complete in software. The NOR model and ESP UART protocol are
 implemented in the host environment. The read-only OCTOSPI probe is also built.
 Physical validation and further integration rehearsal are the next
 boundaries. The weeks describe a proposed order, not a waiting
-period. If boards arrive early, start with phase 05 sign-off. Keep all four
-diagnostics independently buildable.
+period. If boards arrive early, start with phase 05 sign-off. Keep all six
+images independently buildable.
 A passing model test leaves the corresponding physical phase open.
 
-The [local-trigger HID controller](hid-lab.md) is also implemented as a
-host-tested module. A HID descriptor, USB transport binding and physical
-receiver test remain separate work. The software controller does not make
-the board an active keyboard.
+The [local-trigger HID controller](hid-lab.md), HID-only image and CDC+HID
+composite image are implemented. Their real TinyUSB transfers are tested
+against an in-memory device controller. The [Linux policy snapshot tool](../tools/usb_policy_snapshot.py)
+records device and interface authorization and driver binding separately.
+The physical USB path and a host input receiver test remain open.
 
 ### Week 1 · Firmware boundaries and board I/O
 
@@ -131,9 +132,9 @@ return to diagnostics after reset.
 
 | Proposed work | First acceptance test |
 |---|---|
-| Keyboard and mouse HID | The [F13 lab controller](hid-lab.md) models local arm, trigger, cancel and release. Bind it to a HID endpoint and verify one known event in a lab receiver. Reset and reconnect remain idle. |
+| Keyboard and mouse HID | The [F13 lab image](hid-lab.md) binds local arm, trigger, cancel and release to TinyUSB HID. Verify one known event in a lab receiver after arrival. Mouse support is still planned. |
 | Read-only mass storage | A synthetic fixture mounts read-only. The host reads the expected file hash and writes leave it unchanged. |
-| Composite USB | Compare the interfaces and driver bindings reported on each lab OS with the declared profile. Keep the diagnostic channel observable. |
+| Composite USB | The CDC+HID image and [security experiment](security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device) are ready in software. Compare interface authorization, driver binding, effective access and policy logs on each lab OS. |
 | Wireless management | Begin with authenticated, read-only status. Verify that a radio outage or revoked pairing leaves local control and recovery available. |
 | Firmware maintenance | Specify authenticated updates and recovery for both processors, including the proposed UART update path for the ESP. Test interrupted updates before field use. |
 | Ethernet over USB | Evaluate link establishment on an isolated test segment. Document driver support and teardown before deciding whether to support the mode. |

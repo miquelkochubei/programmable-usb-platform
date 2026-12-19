@@ -23,14 +23,16 @@ python3 tools/usb_status.py --help
 ```
 
 Every checksum should pass. Keep the ZIP checksum with the run. The kit
-contains `images/{minimal,io-diag,nor-diag,usb-diag}.{elf,bin,map}`, the exact build inputs,
+contains `images/{minimal,io-diag,nor-diag,usb-diag,hid-lab,composite-lab}.{elf,bin,map}`, the exact build inputs,
 `checks.log`, a Linux status reader and a blank run sheet.
 Use each ELF with its own BIN. Identify `minimal`, `io-diag` and
 `nor-diag` by SHA-256. The USB version is also recorded in `firmware/stm32/usb/version.txt`.
 
 To repeat the software checks, run `bash tools/check.sh` in the extracted
 directory with the compiler versions and USB IDs from `BUILD.txt`. Set
-`USB_VID` and `USB_PID` together in the environment for custom IDs. Compare
+`USB_VID` and `USB_PID` together in the environment for custom IDs. Without
+an override, the USB images use example PIDs `4001`, `4002` and `4003`.
+Compare
 each `build/<image>/<image>.bin` with the corresponding BIN in `images/`.
 ELF debug data and link maps can contain build paths.
 
@@ -71,7 +73,7 @@ openocd -f interface/stlink.cfg -f target/stm32u5x.cfg -c 'echo [target names]; 
    Capture the STM32 rail relative to ground, the ESP regulator enable and
    the ESP supply rail.
 5. Check SWD identity and actual boot options before using any image.
-   All four assume internal flash at `0x08000000` with TrustZone disabled.
+   All six assume internal flash at `0x08000000` with TrustZone disabled.
    Confirm ROM DFU entry and return to normal boot independently using the
    STM32U59/5A section of [ST AN2606](https://www.st.com/resource/en/application_note/an2606-introduction-to-system-memory-boot-mode-stmicroelectronics.pdf).
 6. In phase 07 use `minimal` first. Expect `g_boot.stage == 3` and
@@ -133,3 +135,18 @@ Record each cold connection individually, including failures. Verify power
 removal between trials. The proposed phase 08 target is 20 consecutive cold
 connections on one documented setup. A repeated read on a powered board
 counts as a warm query.
+
+## Security profile rehearsal
+
+After the diagnostic and the current budget have passed on the physical
+board, run `hid-lab` and `composite-lab` on an isolated test host. The images
+declare a provisional 100 mA budget. Confirm SW1, D1 and the USB identity
+before an operator arms either image. Use
+`python3 tools/usb_policy_snapshot.py <port> --output <trial>.json` to save
+device and interface authorization and driver binding. The snapshot cannot
+prove that an input event reached the host or that a policy alert fired;
+record those as separate observations. Follow the
+[security experiment](security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device).
+For the composite image's CDC channel, use `tools/usb_status.py` with
+`--profile comp-lab` and the expected version. A profile mismatch means
+the selected tty did not return the requested firmware profile.

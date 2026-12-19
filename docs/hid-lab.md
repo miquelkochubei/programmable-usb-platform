@@ -1,15 +1,18 @@
 # Local-trigger HID lab controller
 
-The [controller](../firmware/common/hid_lab.c) is a board-independent part
-of the first proposed USB profile. It is not a USB HID image yet: it does
-not declare a HID interface or send a report through TinyUSB. This split
-lets us test activation and stop behavior before choosing a board mapping.
+The [controller](../firmware/common/hid_lab.c) is board-independent. The
+[`hid-lab` image](../firmware/stm32/usb/hid_descriptors.c) declares a boot
+keyboard interface and sends reports through TinyUSB. The `composite-lab`
+image adds the same HID function to a CDC-ACM diagnostic interface. Both
+images start idle and require physical button action to emit a report.
 
-The caller supplies a debounced button state, USB connection state,
-endpoint readiness and a wrapping 32-bit millisecond counter. Calls should
-be at most 20 ms apart. A longer gap cancels arming or a pending press. A
-release report already owed to the host remains pending across a gap.
-The caller should drive an activity LED from `hid_lab_armed`.
+The [USB binding](../firmware/stm32/usb/hid_lab_usb.c) filters SW1 for 20 ms
+and supplies USB connection state, endpoint readiness and a wrapping 32-bit
+millisecond counter. Calls should be at most 20 ms apart. A longer gap
+cancels arming or a pending press. A release report already owed to the host
+remains pending across a gap. D1 indicates the armed state. The provisional
+board mapping is PB15 for SW1 and PA8 for D1; confirm polarity and UCPD
+behavior on the assembled revision before relying on it.
 
 | Operator action | Controller behavior |
 |---|---|
@@ -27,9 +30,16 @@ The key is a distinct lab marker; its handling by an operating system or
 application must be verified in the dedicated receiver. No keystroke is
 sent merely because the board connects.
 
-Run `./tools/check.sh host` and inspect `hid.*`. The tests cover arm and
-trigger sequences, cancellation, endpoint backpressure, a delayed release,
-disconnect, a held button at connection and counter wrap. A future HID
-image must bind the output to a real USB endpoint and the normalized board
-button, then prove report order and key release on the chosen lab hosts.
-The physical button, LED and USB path remain unverified on REV0.
+Run `./tools/check.sh host` and inspect `hid.*`, `hid.usb` and
+`composite.usb`. The first tests cover the application state. The USB tests
+exercise the real TinyUSB class through an in-memory controller at both
+full and high speed. They verify configuration descriptors, the local arm,
+one F13 press and one release; the composite test also exchanges a CDC
+status request. `./tools/check.sh hid-lab` and
+`./tools/check.sh composite-lab` build separate Arm images. The physical
+button, LED, USB path and host event receiver remain unverified on REV0.
+
+Use `CAFE:4002` for the HID-only lab image and `CAFE:4003` for the
+composite lab image unless project USB IDs are assigned. These defaults are
+for isolated lab hosts, not product distribution. The CDC-only diagnostic
+uses `CAFE:4001`. `USB_VID` and `USB_PID` can override the example IDs.

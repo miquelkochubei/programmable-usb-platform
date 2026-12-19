@@ -16,7 +16,7 @@ def check(condition, message):
         raise SystemExit(message)
 
 
-def run(image, sym, blocked):
+def run(image, sym, blocked, hid=False):
     cpu = uc.Uc(uc.UC_ARCH_ARM, uc.UC_MODE_THUMB | uc.UC_MODE_MCLASS)
     cpu.ctl_set_cpu_model(UC_CPU_ARM_CORTEX_M33)
     cpu.mem_map(FLASH, (len(image) + 4095) & ~4095, uc.UC_PROT_READ | uc.UC_PROT_EXEC)
@@ -91,7 +91,13 @@ def run(image, sym, blocked):
         check(read(RCC + 0x28) == 0x4000F and read(RCC + 0x34) == 0x01010213, "PLL1")
         check(read(sym["SystemCoreClock"]) == 160000000, "core frequency variable")
         check(read(PHY) == 13 and read(PWR + 0x10) & 0x10000000, "16 MHz PHY selection")
-        check(read(GPIOA) == (0xABFFFFFF & ~(5 << 22)), "unexpected mode change")
+        expected_mode = 0xABFFFFFF & ~(5 << 22)
+        if hid:
+            expected_mode = (expected_mode & ~(3 << 16)) | (1 << 16)
+            check(read(GPIOA + 0x18) == (1 << 24), "HID D1 did not start off")
+            check(read(0x4202040C) & (3 << 30) == (1 << 30), "HID button pull-up")
+            check(read(PWR + 0x2C) & 1, "UCPD dead-battery path not disabled")
+        check(read(GPIOA) == expected_mode, "unexpected mode change")
         check(read(GPIOA + 0x0C) == 0x64000000 and read(GPIOA + 0x24) == 0xAA000, "GPIOA")
         check(read(0xE000ED08) == FLASH and read(0xE000E108) == (1 << 9), "VTOR / IRQ73")
         check(read(OTG + 8) & 1 and read(OTG + 12) & (1 << 30), "DWC2 device interrupts")
@@ -99,6 +105,6 @@ def run(image, sym, blocked):
     print(f"blocked={blocked or 'none'} g_boot={result} stop={stop:#010x}")
 
 
-def exercise(image, sym):
+def exercise(image, sym, hid=False):
     for stage in (None, 5, 6, 7, 8, 9, 10, 11):
-        run(image, sym, stage)
+        run(image, sym, stage, hid=hid)

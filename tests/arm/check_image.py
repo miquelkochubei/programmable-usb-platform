@@ -21,7 +21,9 @@ def require(condition, message):
 
 
 def check_layout(directory, image, name):
-    usb = name == "usb-diag"
+    usb = name in ("usb-diag", "hid-lab", "composite-lab")
+    hid = name in ("hid-lab", "composite-lab")
+    cdc = name in ("usb-diag", "composite-lab")
     io = name == "io-diag"
     nor = name == "nor-diag"
     elf = directory / f"{name}.elf"
@@ -71,12 +73,21 @@ def check_layout(directory, image, name):
     if nor:
         require(sizes.get("g_nor") == 28 and bss <= sym["g_nor"] <= bss_end - 28,
                 "unexpected NOR report layout")
-    for func in ("usb_run", "dcd_init", "dwc2_core_init", "cdcd_open", "usb_diag_poll",
+    for func in ("usb_run", "dcd_init", "dwc2_core_init",
                  "tud_descriptor_configuration_cb", "tud_descriptor_other_speed_configuration_cb"):
         require((func in sym) == usb, f"unexpected linkage for {func}")
-    if usb:
+    for func in ("cdcd_open", "usb_diag_poll"):
+        require((func in sym) == cdc, f"unexpected linkage for {func}")
+    for func in ("hidd_open", "hid_lab_usb_poll", "hid_board_init", "g_hid_usb"):
+        require((func in sym) == hid, f"unexpected linkage for {func}")
+    if hid:
+        require(sizes.get("g_hid_usb") == 20 and
+                bss <= sym["g_hid_usb"] <= bss_end - 20,
+                "unexpected HID report layout")
+    if cdc:
         version = (Path(__file__).resolve().parents[2] / "firmware/stm32/usb/version.txt").read_bytes()
-        require(b"REV0 usb-diag " + version.strip() + b" " in image, "wrong version in flash")
+        label = b"REV0 comp-lab " if hid else b"REV0 usb-diag "
+        require(label + version.strip() + b" " in image, "wrong version in flash")
     print(f"{name}: {len(image)} bytes, MSP={sp:#010x}, reset={reset:#010x}, "
           f"g_boot={sym['g_boot']:#010x}")
     return sym
@@ -148,14 +159,14 @@ def emulate(image, sym, name, csr, ready, expected, *, cfgr1=0, corrupt=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--image", choices=("minimal", "io-diag", "nor-diag", "usb-diag"), default="minimal")
+    parser.add_argument("--image", choices=("minimal", "io-diag", "nor-diag", "usb-diag", "hid-lab", "composite-lab"), default="minimal")
     parser.add_argument("--emulate", action="store_true")
     args = parser.parse_args()
     binary = (args.directory / f"{args.image}.bin").read_bytes()
     symbols = check_layout(args.directory, binary, args.image)
-    if args.emulate and args.image == "usb-diag":
+    if args.emulate and args.image in ("usb-diag", "hid-lab", "composite-lab"):
         from emulate_usb import exercise
-        exercise(binary, symbols)
+        exercise(binary, symbols, hid=args.image != "usb-diag")
     elif args.emulate and args.image == "io-diag":
         from emulate_io import exercise
         exercise(binary, symbols)
