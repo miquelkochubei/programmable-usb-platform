@@ -14,13 +14,16 @@ and which observations must wait for hardware.
 | [CDC-ACM diagnostic](usb-diag.md), Linux reader, simulated full-speed and high-speed transfers | Enumeration, interrupts, signal quality, actual speed and current |
 | [Reproducible bench kit](bench.md), host tests and Cortex-M33 emulation | Equipment, fixture orientation, power limits and first unit assignment |
 | [I/O diagnostic](io-diag.md), including button filtering and cross-checks between two interrupt sources | Actual pin levels, button bias, clock rates and interrupt delivery |
-| [Firmware architecture](firmware-architecture.md) and service boundaries | Storage drivers, ESP firmware, application profiles and wireless operation |
+| [Firmware architecture](firmware-architecture.md), NOR model and ESP UART health protocol | Physical storage and ESP integration, application profiles and wireless operation |
 
 ## Before the boards arrive
 
-Week 1 is complete in software. **Next up is the NOR model in week 2.**
-The weeks describe a proposed order. If boards arrive early, start with
-phase 05 sign-off. Keep all three diagnostics independently buildable.
+Week 1 is complete in software. The NOR model and ESP UART protocol are
+implemented in the host environment. The read-only OCTOSPI probe is also built.
+Physical validation, an ESP-IDF build and further integration rehearsal are
+the next boundaries. The weeks describe a proposed order, not a waiting
+period. If boards arrive early, start with phase 05 sign-off. Keep all four
+diagnostics independently buildable.
 A passing model test leaves the corresponding physical phase open.
 
 ### Week 1 · Firmware boundaries and board I/O
@@ -41,47 +44,51 @@ of D1, D2, SW1 at both D2 levels and actual timing on the assembled board.
 
 ### Week 2 · External NOR flash and configuration
 
-- [ ] Define a flash interface for identity, geometry, read, program, erase
-  and ready status. Implement a host model and an STM32 OCTOSPI backend
-  for the intended W25Q128 device in quad mode.
-- [ ] Model erased contents, one-way bit programming, page boundaries,
+- [x] Define a [NOR command interface](storage.md) and host model for the
+  intended W25Q128 device. Read and program currently use single-lane
+  commands through a pluggable bus adapter.
+- [x] Model erased contents, one-way bit programming, page boundaries,
   alignment and busy timeouts. Exercise missing and unexpected device IDs.
-- [ ] Propose a partition map with a bounded test region. Compare a simple
-  versioned configuration record with LittleFS using the same interrupted
-  write cases. Document the recovery behavior and storage cost.
+- [x] Propose a partition map and compare a two-slot versioned configuration
+  record with LittleFS. Replay interrupted and partial writes in the model.
+- [x] Build a [read-only OCTOSPI1 probe](nor-diag.md) and exercise its
+  register sequence with synthetic inputs in Cortex-M33 emulation.
+- [ ] Confirm the actual clock, pin alternate functions, JEDEC ID and quad
+  enable on REV0. Integrate physical writes after approving the region.
 
-**Exit evidence.** Out-of-range writes fail without changing other bytes.
-A simulated reset during an update recovers the previous valid configuration
-or documented defaults. Phase 09 must confirm the fitted part, geometry
-and an approved test region before any physical erase or program test.
+**Current evidence.** [Native tests](../evidence/09/storage-link.txt) reject
+out-of-range writes without changing other bytes and recover a complete
+configuration after interrupted updates. The Arm library and read-only probe build. Phase 09 is still open. Phase 09 must confirm the
+fitted part, geometry and approved test region before any physical erase.
 
 ### Week 3 · ESP32-C6 bring-up and interprocessor communication
 
-- [ ] Create a minimal ESP-IDF project with version and health reporting.
-  Keep the radios idle during link bring-up.
-- [ ] Define the STM32-side states for power off, stabilization, reset,
-  boot and link readiness. Test that an unavailable ESP cannot block SWD
-  diagnostics or CDC status reporting.
-- [ ] Specify a small versioned UART protocol with bounded lengths,
-  sequence numbers, timeouts and error replies. Use a simulated peer to
-  test split frames, bad lengths, duplicate replies and a mid-request reset.
-- [ ] Define how the same messages would travel over four-bit SDIO.
-  Document buffer ownership and flow control. Keep UART as the initial
-  diagnostic and recovery path.
+- [x] Write a minimal [ESP-IDF health image](../firmware/esp32c6/README.md)
+  for UART0. Keep the radios idle. Build verification is pending in CI.
+- [x] Define [STM32-side states](esp-link.md) for power, a stable rail,
+  reset, readiness and timeout. Test a silent peer in the host model.
+- [x] Specify a bounded UART frame with version, sequence and CRC. Test
+  split frames, bad lengths, old replies and a mid-request reset.
+- [ ] Wire the STM32 state machine to verified GPIO and USART1 behavior.
+  Confirm that a missing ESP leaves SWD and CDC diagnostics usable.
+- [ ] Map the same messages onto four-bit SDIO with explicit transfer
+  ownership and flow control. Keep UART as the recovery path.
 
-**Exit evidence.** Build the ESP image independently. Replay protocol cases
-on the host and demonstrate bounded recovery with a silent peer. Phase 10
-must confirm power sequencing, UART operation and then SDIO on the board.
+**Current evidence.** [Protocol tests](../evidence/09/storage-link.txt)
+replay fragmented and stale replies and a silent peer. The ESP-IDF image
+needs its independent CI build. Phase 10 must confirm power sequencing,
+UART operation and then SDIO on the board.
 
 ### Week 4 · Integration rehearsal and lab tools
 
-- [ ] Extend the [host tools](../tools/) with a run recorder for board ID,
-  firmware hash, timestamps, negotiated speed, reply status and log locations.
-  Exercise it against the existing pseudo-terminal tests.
+- [x] Add a [run recorder](../tools/run_record.py) for a selected USB query,
+  unit, firmware hash, result and supplied power-off evidence. Rehearse
+  synthetic cold, warm and failed trials in a host test.
+- [ ] Add physical negotiated-speed and host-log collection on a known port.
 - [ ] Rehearse reset, disconnect, missing flash and ESP restart cases.
   Specify which failures permit degraded operation and when a watchdog
   should intervene. Preserve a failure reason before any automatic restart.
-- [ ] Prepare a hardware-in-the-loop runner with a dry-run mode. Keep
+- [ ] Prepare a hardware-in-the-loop runner for physical power-up. Keep
   power-up, device selection and destructive storage checks explicit.
   Generate the [run sheet](../tests/hil/run-template.md) and agree on the
   current budget, test equipment and stop conditions.

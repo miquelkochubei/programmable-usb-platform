@@ -23,10 +23,10 @@ python3 tools/usb_status.py --help
 ```
 
 Every checksum should pass. Keep the ZIP checksum with the run. The kit
-contains `images/{minimal,io-diag,usb-diag}.{elf,bin,map}`, the exact build inputs,
+contains `images/{minimal,io-diag,nor-diag,usb-diag}.{elf,bin,map}`, the exact build inputs,
 `checks.log`, a Linux status reader and a blank run sheet.
-Use each ELF with its own BIN. Identify `minimal` and
-`io-diag` by SHA-256. The USB version is also recorded in `firmware/stm32/usb/version.txt`.
+Use each ELF with its own BIN. Identify `minimal`, `io-diag` and
+`nor-diag` by SHA-256. The USB version is also recorded in `firmware/stm32/usb/version.txt`.
 
 To repeat the software checks, run `bash tools/check.sh` in the extracted
 directory with the compiler versions and USB IDs from `BUILD.txt`. Set
@@ -71,7 +71,7 @@ openocd -f interface/stlink.cfg -f target/stm32u5x.cfg -c 'echo [target names]; 
    Capture the STM32 rail relative to ground, the ESP regulator enable and
    the ESP supply rail.
 5. Check SWD identity and actual boot options before using any image.
-   All three assume internal flash at `0x08000000` with TrustZone disabled.
+   All four assume internal flash at `0x08000000` with TrustZone disabled.
    Confirm ROM DFU entry and return to normal boot independently using the
    STM32U59/5A section of [ST AN2606](https://www.st.com/resource/en/application_note/an2606-introduction-to-system-memory-boot-mode-stmicroelectronics.pdf).
 6. In phase 07 use `minimal` first. Expect `g_boot.stage == 3` and
@@ -85,7 +85,25 @@ openocd -f interface/stlink.cfg -f target/stm32u5x.cfg -c 'echo [target names]; 
    Save `p/x g_boot` and `p g_io` with the matching ELF. Expect stage 3,
    zero errors and advancing `ms` and `updates`. Use the run sheet for details.
 8. Verify HSE and PLL operation separately. In phase 08 use `usb-diag` after
-   those checks.
+   those checks. In phase 09, use [the read-only NOR probe](nor-diag.md)
+   after confirming the fitted part and the OCTOSPI pins.
+
+## Rehearse a run record
+
+The kit contains a synthetic run fixture and a recorder. The following
+command writes a local summary. The fixture deliberately contains one
+successful cold trial, one warm query and two failures. The report labels
+all entries synthetic and records zero physical cold successes.
+
+```bash
+python3 tools/run_record.py --dry-run tests/fixtures/run-synthetic.json \
+  --output build/rehearsal.json
+```
+
+For a physical USB query, select a tty, unit, exact BIN, expected version,
+start kind and output path explicitly. A cold trial also needs an operator
+log file documenting power removal. The tool records the query result and
+the supplied evidence path. It cannot verify power removal electrically.
 
 ## Phase 08 USB observation
 

@@ -1,0 +1,6 @@
+[
+  {"unit":"SYNTHETIC-1", "image_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "mode":"cold", "power_off_evidence":"synthetic-off-1", "result":"ok", "speed":"high"},
+  {"unit":"SYNTHETIC-1", "image_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "mode":"warm", "result":"ok", "speed":"high"},
+  {"unit":"SYNTHETIC-1", "image_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "mode":"cold", "result":"absent"},
+  {"unit":"SYNTHETIC-1", "image_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "mode":"cold", "power_off_evidence":"synthetic-off-2", "result":"truncated"}
+]

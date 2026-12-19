@@ -3,6 +3,8 @@
 #include "usb_diag.h"
 #elif defined(IO_DIAG)
 #include "io_board.h"
+#elif defined(NOR_DIAG)
+#include "nor_ospi.h"
 #endif
 
 /* The reset handler copies one from Flash and clears the other in SRAM1. */
@@ -12,12 +14,14 @@ volatile struct boot_report g_boot;
 int main(void)
 {
     boot_run(&g_boot, data_marker);
-#if defined(USB_DIAG) || defined(IO_DIAG)
+#if defined(USB_DIAG) || defined(IO_DIAG) || defined(NOR_DIAG)
     if (g_boot.stage == BOOT_READY && g_boot.error == BOOT_OK) {
 #ifdef USB_DIAG
         usb_run(&g_boot);
-#else
+#elif defined(IO_DIAG)
         io_run();
+#else
+        nor_run();
 #endif
     }
 #endif

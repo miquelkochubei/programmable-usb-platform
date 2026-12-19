@@ -17,6 +17,7 @@ Runtime selection between profiles is future work.
 |---|---|---|
 | [`minimal`](minimal.md) | Reset MSIS, no peripheral interrupts | Check startup, capture reset flags and park. Read `g_boot` over SWD. |
 | [`io-diag`](io-diag.md) | Nominal 4 MHz MSIS, SysTick and TIM1 update | Exercise two GPIO outputs and one sampled input. Read `g_io` and `g_boot` over SWD. |
+| [`nor-diag`](nor-diag.md) | Nominal 4 MHz MSIS, no interrupts | Read JEDEC ID and 16 bytes through OCTOSPI1. Read `g_nor` and `g_boot` over SWD. |
 | [`usb-diag`](usb-diag.md) | HSE, PLL1R, internal HS PHY, SysTick and OTG_HS | Service one CDC-ACM interface. The [reader](../tools/usb_status.py) requests the version and boot report. |
 
 The two interrupt-driven images each own their vector slots and their own
@@ -114,5 +115,8 @@ is pending. Keep flash writes and radio operations out of interrupt context.
   selection, wireless management and firmware updates disabled in these
   diagnostic images.
 
-The next implementation boundary is a host model of the NOR interface.
-Its first test should show that an unknown device cannot modify storage.
+The [NOR model](storage.md) gates writes on identity and an explicit
+region decision. The read-only [board probe](nor-diag.md) has a bounded
+OCTOSPI1 command path. The [ESP link](esp-link.md) has a bounded UART frame
+and power sequence model. Physical signals and a combined service schedule
+remain the next implementation boundaries.

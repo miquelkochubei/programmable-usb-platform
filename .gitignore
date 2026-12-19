@@ -33,3 +33,9 @@ pin-comparison.csv
 
 # Per-unit measurements, fixture photos and USB traces
 /bench-runs/
+
+# ESP-IDF generated project files
+/firmware/esp32c6/sdkconfig
+/firmware/esp32c6/sdkconfig.old
+/firmware/esp32c6/managed_components/
+/firmware/esp32c6/dependencies.lock

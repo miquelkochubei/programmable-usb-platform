@@ -23,6 +23,7 @@ def require(condition, message):
 def check_layout(directory, image, name):
     usb = name == "usb-diag"
     io = name == "io-diag"
+    nor = name == "nor-diag"
     elf = directory / f"{name}.elf"
     require((directory / f"{name}.map").stat().st_size > 0, "empty link map")
     with elf.open("rb") as f:
@@ -65,6 +66,11 @@ def check_layout(directory, image, name):
     if io:
         require(sizes.get("g_io") == 128 and bss <= sym["g_io"] <= bss_end - 128,
                 "unexpected I/O report layout")
+    for symbol in ("g_nor", "nor_run", "nor_ospi_init"):
+        require((symbol in sym) == nor, f"unexpected linkage for {symbol}")
+    if nor:
+        require(sizes.get("g_nor") == 28 and bss <= sym["g_nor"] <= bss_end - 28,
+                "unexpected NOR report layout")
     for func in ("usb_run", "dcd_init", "dwc2_core_init", "cdcd_open", "usb_diag_poll",
                  "tud_descriptor_configuration_cb", "tud_descriptor_other_speed_configuration_cb"):
         require((func in sym) == usb, f"unexpected linkage for {func}")
@@ -142,7 +148,7 @@ def emulate(image, sym, name, csr, ready, expected, *, cfgr1=0, corrupt=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--image", choices=("minimal", "io-diag", "usb-diag"), default="minimal")
+    parser.add_argument("--image", choices=("minimal", "io-diag", "nor-diag", "usb-diag"), default="minimal")
     parser.add_argument("--emulate", action="store_true")
     args = parser.parse_args()
     binary = (args.directory / f"{args.image}.bin").read_bytes()
@@ -152,6 +158,9 @@ if __name__ == "__main__":
         exercise(binary, symbols)
     elif args.emulate and args.image == "io-diag":
         from emulate_io import exercise
+        exercise(binary, symbols)
+    elif args.emulate and args.image == "nor-diag":
+        from emulate_nor import exercise
         exercise(binary, symbols)
     elif args.emulate:
         emulate(binary, symbols, "normal", 0x0C006600, "11", (3, 0, 0x0C000000))

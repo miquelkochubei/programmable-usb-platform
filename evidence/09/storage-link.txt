@@ -1,0 +1,39 @@
+2026-12-19 | Weeks 2-4 software preparation | No physical board
+
+Commands (private development workspace; GCC 16.2.0 Arm, GCC 16.2.1 host):
+  BUILD_ROOT=/tmp/usb-next-gcc16 ./tools/check.sh
+  for image in minimal io-diag nor-diag usb-diag; do
+    /usr/bin/python3 -B tests/arm/check_image.py /tmp/usb-next-gcc16/$image \
+      --image "$image" --emulate
+  done
+  ASAN_OPTIONS=detect_leaks=0 ctest --test-dir /tmp/usb-next-sanitize \
+    --output-on-failure --no-tests=error
+
+Observed: 37/37 native tests, four/four ARM layout checks and all four
+synthetic Cortex-M33 emulation runs passed. Clang 23.1.5 with AddressSanitizer
+and UBSan passed 37/37 native tests. LeakSanitizer was disabled because it
+cannot run in this sandbox; its initial fatal error was environmental.
+
+BIN SHA-256 (GCC 16.2.0 Arm):
+  minimal   72d59a3d1ce8678a30b83400816daff63abcb0e7e2d2b610eb59aec648da4a86
+  io-diag   52ec96d12bb7a78476e252e9c7981662579c0835dfbfe4a7c88cd2e808f121a5
+  nor-diag  31c26d714e5cf3b56ff46a3afdac2ae087c0f847a8863cdd61196f84550154a9
+  usb-diag  bffe88918d9b37eb395e21e7ed694a1ec92709a80adebc7cf27413a0055badde
+
+Storage tests: identity and no-device gating, proposed write range, page and
+sector boundaries, one-way bit programming, busy status, recovery across
+430 interruption positions, partial erase/program/commit, CRC damage and a
+stalled erase timeout. The storage core compiles for Arm. The read-only
+OCTOSPI1 image completed matching-ID and 16-byte reads in register emulation;
+absent part, unexpected ID and clock mismatch paths also returned their
+expected reports. The emulator does not model electrical signaling or NOR
+timing. No physical program or erase has been authorized or attempted.
+
+ESP tests: split frames, malformed length/CRC, power sequencing, reply
+timeout, peer reset and stale replies. The shared library compiles for Arm.
+The ESP-IDF UART health image has not yet been built in this workstation; a
+separate CI job is configured for it. No ESP board has been powered.
+
+Bench recorder: synthetic cold, warm and failed trials return one synthetic
+qualified cold success and zero physical cold successes. Physical phase 08,
+storage phase 09 and ESP phase 10 remain open.

@@ -13,15 +13,15 @@ build_and_test() {
     ctest --test-dir "$out" --output-on-failure --no-tests=error
 }
 
-if (( $# > 1 )) || [[ ! $mode =~ ^(host|minimal|io-diag|usb-diag|all)$ ]]; then
-    echo "Usage: $0 [host|minimal|io-diag|usb-diag|all]" >&2
+if (( $# > 1 )) || [[ ! $mode =~ ^(host|minimal|io-diag|nor-diag|usb-diag|all)$ ]]; then
+    echo "Usage: $0 [host|minimal|io-diag|nor-diag|usb-diag|all]" >&2
     exit 2
 fi
 
 if [[ $mode == host || $mode == all ]]; then
     build_and_test host "${ids[@]}"
 fi
-for image in minimal io-diag usb-diag; do
+for image in minimal io-diag nor-diag usb-diag; do
     if [[ $mode == "$image" || $mode == all ]]; then
         args=(-DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/arm-none-eabi.cmake" -DREV0_IMAGE="$image")
         if [[ $image == usb-diag ]]; then

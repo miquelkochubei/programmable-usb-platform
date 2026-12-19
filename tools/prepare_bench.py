@@ -15,7 +15,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGES = ("minimal", "io-diag", "usb-diag")
+IMAGES = ("minimal", "io-diag", "nor-diag", "usb-diag")
 
 
 def digest(path):
@@ -23,7 +23,8 @@ def digest(path):
 
 
 def run(*args, cwd=ROOT, **env):
-    proc = subprocess.run(args, cwd=cwd, env={**os.environ, **env},
+    proc = subprocess.run(args, cwd=cwd,
+                          env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", **env},
                           text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     if proc.returncode:
         raise SystemExit(proc.stdout + f"\nFailed: {shlex.join(map(str, args))}")
@@ -38,9 +39,10 @@ def snapshot(kit):
     for pattern in (
         "CMakeLists.txt", "cmake/*.cmake", "third_party/README.md", "third_party/SHA256SUMS",
         "firmware/stm32/app/*.[ch]", "firmware/stm32/bsp/*.[chS]", "firmware/stm32/bsp/*.ld",
+        "firmware/stm32/storage/*.[ch]", "firmware/common/*.[ch]",
         "firmware/stm32/usb/*.[ch]", "firmware/stm32/usb/version.txt", "tests/arm/*.py",
         "tests/host/*.c", "tests/host/*.py", "tools/check.sh", "tools/usb_status.py",
-        "tests/hil/run-template.md",
+        "tests/hil/run-template.md", "tests/fixtures/*.json", "tools/run_record.py",
     ):
         files.extend(ROOT.glob(pattern))
     for source in files:
@@ -61,6 +63,7 @@ def prepare(kit, work, emulate):
         "Equipment, pad orientation, boot options and power limits pending.",
         "minimal phase 03 (identify by SHA-256, no embedded version)",
         "io-diag (identify by SHA-256, SWD only, drives LED outputs)",
+        "nor-diag (identify by SHA-256, SWD only, reads JEDEC ID and 16 bytes)",
         f"usb-diag {version} VID/PID {vid}/{pid}",
         f"Python {platform.python_version()}",
     ]
