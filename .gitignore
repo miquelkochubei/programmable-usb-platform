@@ -1,0 +1,35 @@
+# Local build output
+/build/
+/firmware/**/build/
+/firmware/**/Debug/
+/firmware/**/Release/
+compile_commands.json
+CMakeUserPresets.json
+
+# Local IDE state and Python test environments
+.metadata/
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Board design and manufacturing files stay in the private workspace.
+/hardware/
+/firmware/stm32/USB_PLATFORM_STM32/
+/evidence/00/
+/docs/REV0-hardware-review.md
+*.ioc
+*.kicad_*
+*.sch
+*.brd
+*.gbr
+*.drl
+*.step
+*.stp
+*.rar
+*.zip
+*.pdf
+pinout.jpeg
+pin-comparison.csv
+
+# Per-unit measurements, fixture photos and USB traces
+/bench-runs/

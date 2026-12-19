@@ -1,0 +1,75 @@
+cmake_minimum_required(VERSION 3.20)
+project(usb_platform LANGUAGES C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+enable_testing()
+find_package(Python3 3.9 REQUIRED COMPONENTS Interpreter)
+
+set(stm32 "${CMAKE_CURRENT_SOURCE_DIR}/firmware/stm32")
+add_library(boot STATIC "${stm32}/app/boot.c")
+target_include_directories(boot PUBLIC "${stm32}/app" "${stm32}/bsp")
+set(warnings -Wall -Wextra -Werror -Wpedantic -Wconversion -Wshadow -Wstrict-prototypes)
+target_compile_options(boot PRIVATE ${warnings})
+
+if(NOT CMAKE_CROSSCOMPILING)
+    add_executable(test_boot tests/host/test_boot.c)
+    target_compile_options(test_boot PRIVATE ${warnings})
+    target_link_libraries(test_boot PRIVATE boot)
+    foreach(case IN ITEMS normal data_missing bss_dirty bss_stage bss_flags
+            wrong_source source_changed clock_unready clock_unstable clock_last_pair
+            component_missing component_last_poll component_no_budget prior_error)
+        add_test(NAME boot.${case} COMMAND test_boot ${case})
+        set_tests_properties(boot.${case} PROPERTIES TIMEOUT 3)
+    endforeach()
+    include(cmake/usb.cmake)
+    add_executable(test_usb tests/host/test_usb.c)
+    target_compile_options(test_usb PRIVATE ${warnings} -UNDEBUG)
+    target_link_libraries(test_usb PRIVATE boot)
+    add_usb_device(test_usb)
+    add_test(NAME usb.device COMMAND test_usb)
+    add_test(NAME usb.reader COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/host/test_reader.py" "$<TARGET_FILE:test_usb>")
+    set_tests_properties(usb.device usb.reader PROPERTIES TIMEOUT 15)
+    return()
+endif()
+
+enable_language(ASM)
+find_program(ARM_SIZE arm-none-eabi-size REQUIRED)
+set(layout "${stm32}/bsp/stm32u5a5rj.ld")
+set(REV0_IMAGE "minimal" CACHE STRING "Build minimal or usb-diag")
+if(NOT REV0_IMAGE MATCHES "^(minimal|usb-diag)$")
+    message(FATAL_ERROR "Unknown REV0 image")
+endif()
+set(image "${REV0_IMAGE}")
+add_executable(${image}
+    "${stm32}/bsp/startup.S"
+    "${stm32}/bsp/main.c"
+    "${stm32}/bsp/clock.c")
+target_compile_options(${image} PRIVATE "$<$<COMPILE_LANGUAGE:C>:${warnings}>")
+target_link_libraries(${image} PRIVATE boot)
+if(image STREQUAL "usb-diag")
+    include(cmake/usb.cmake)
+    add_usb_device(usb-diag)
+    target_sources(usb-diag PRIVATE "${stm32}/bsp/usb_board.c")
+    target_compile_options(usb-diag PRIVATE -Os)
+    target_link_options(usb-diag PRIVATE -Wl,--defsym=__usb_diag=1)
+    target_link_libraries(usb-diag PRIVATE c gcc)
+endif()
+
+target_link_options(${image} PRIVATE
+    -nostdlib "-T${layout}" -Wl,-z,noexecstack
+    -Wl,--gc-sections,--build-id=none,--fatal-warnings,-Map=${image}.map)
+set_target_properties(${image} PROPERTIES SUFFIX ".elf" LINK_DEPENDS "${layout}")
+
+add_custom_command(TARGET ${image} POST_BUILD
+    BYPRODUCTS ${image}.bin ${image}.map
+    COMMAND "${CMAKE_OBJCOPY}" -O binary "$<TARGET_FILE:${image}>" ${image}.bin
+    COMMAND "${ARM_SIZE}" "$<TARGET_FILE:${image}>"
+    VERBATIM)
+
+add_test(NAME ${image}.layout COMMAND "${Python3_EXECUTABLE}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/tests/arm/check_image.py"
+    "${CMAKE_CURRENT_BINARY_DIR}" --image "${image}")

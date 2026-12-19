@@ -1,0 +1,59 @@
+2026-12-19 | Phase 04 | REV0 usb-diag 0.1.0-dev4 | Software verification
+No physical device, USB traffic capture, speed negotiation or rail measurement.
+
+Reproduce from the project root
+  ./tools/check.sh
+  build/host/test_usb
+  python3 tests/host/test_reader.py build/host/test_usb
+  /usr/bin/python3 tests/arm/check_image.py build/usb-diag --image usb-diag --emulate
+
+Host CTest passed 16/16 with GCC 16.2.1. The 14 boot cases still pass.
+usb.device uses the real TinyUSB 0.21.0 device and CDC code and an in-memory
+controller. Both simulated speeds passed EP0 device, qualifier, configuration,
+other-speed and string requests, SET_ADDRESS, SET_CONFIGURATION, line coding
+and DTR. Checked IAD, CDC interfaces, interrupt IN 81, bulk OUT 02 and IN 82
+(hex), 64/512 byte bulk packet sizes, malformed, overlong, fragmented and
+consecutive requests, DTR cycling and bus reset.
+
+Native CDC response for the synthetic reset report
+  $ echo 'STATUS 87654321' | build/host/test_usb --respond
+  REV0 usb-diag 0.1.0-dev4 87654321 00000003 00000000 0C000000
+
+usb.reader exercised the Python CLI through Linux pseudo-terminals. All eight
+test methods passed. Expected JSON result and observed process exit status
+  valid fragmented report    ok                 0
+  silent port                absent             2
+  missing LF                 truncated          3
+  malformed/long/bad flags   invalid            4
+  wrong token                stale              5
+  wrong expected version     version_mismatch   6
+  injected exception         boot_error         7
+  unavailable tty            io_error           8
+
+Additional native run passed 16/16 with Clang 23.1.5, ASan and UBSan
+  CC=clang CFLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" \
+    ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 \
+    BUILD_ROOT="$(mktemp -d)" ./tools/check.sh host
+Leak detection was disabled. The tests do not exercise a physical DWC2 FIFO.
+
+Arm GCC 16.2.0, flags as in CMake, Debug with -Os for USB code
+  BIN 13336 bytes, .data 40 bytes, .bss 1924 bytes, stack reservation 8192 bytes
+  MSP 0x200c0000, reset vector 0x08000401, g_boot 0x20000028
+  Vector slots 15 and 89 resolve to SysTick_Handler and OTG_HS_IRQHandler.
+  Both image layout tests passed. See evidence/05/bench.txt for BIN hashes.
+
+Unicorn 2.1.4 Cortex-M33 executed the linked binary with injected readiness,
+clock and controller responses. Results matched with Arm GCC 16.2.0 and 14.3.1.
+  Input withheld or changed    stage  error  reset_flags   stop
+  none                             3      0  0x0C000000    tud_task_ext entry
+  VOS readiness                    5      5  0x0C000000    Idle_Loop
+  HSE ready                        6      5  0x0C000000    Idle_Loop
+  flash latency readback           7      5  0x0C000000    Idle_Loop
+  PLL1 lock                        8      5  0x0C000000    Idle_Loop
+  SYSCLK source acknowledgement    9      5  0x0C000000    Idle_Loop
+  USB boost ready                 10      5  0x0C000000    Idle_Loop
+  invalid DWC2 ID                 11      6  0x0C000000    Idle_Loop
+
+The success case checked clock, GPIOA, PHY, VTOR, NVIC and DWC2 configuration
+writes. The model supplies the register responses. Interrupt delivery, actual
+clock rates, the SysTick stall trap and physical CDC enumeration are untested.

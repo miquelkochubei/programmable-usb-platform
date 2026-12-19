@@ -1,0 +1,17 @@
+2026-12-13 | Phase 02 | CPU simulation, injected RCC values, no physical board
+Python 3.14.10 Unicorn 2.1.4
+Command: /usr/bin/python3 tests/arm/check_image.py <build>/minimal --emulate
+
+arm-none-eabi-gcc (Arch Repository) 16.2.0
+99e554822cfe46d8a367b51d76b9d537b8b064ce2d548fd6cd80f23816d67107  minimal.bin
+minimal: 1352 bytes, MSP=0x200c0000, reset=0x08000401, g_boot=0x20000004
+Cortex-M33 simulation: CR=0x35 CFGR1=0x00 -> g_boot=(3, 0)
+Cortex-M33 simulation: CR=0x35 CFGR1=0x08 -> g_boot=(2, 3)
+Cortex-M33 simulation: CR=0x31 CFGR1=0x00 -> g_boot=(2, 4)
+
+arm-none-eabi-gcc (GNU Tools for STM32 14.3.rel1.20251027-0700) 14.3.1 20250623
+f7dea28f9e9ec950cb5937088b4129964e1551283ac4b148b0d908fee73f6677  minimal.bin
+minimal: 1356 bytes, MSP=0x200c0000, reset=0x08000401, g_boot=0x20000004
+Cortex-M33 simulation: CR=0x35 CFGR1=0x00 -> g_boot=(3, 0)
+Cortex-M33 simulation: CR=0x35 CFGR1=0x08 -> g_boot=(2, 3)
+Cortex-M33 simulation: CR=0x31 CFGR1=0x00 -> g_boot=(2, 4)

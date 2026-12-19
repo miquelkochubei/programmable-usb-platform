@@ -1,0 +1,81 @@
+2026-12-17 | Phase 03 | STM32U5A5RJT6 | Software verification only
+Scope: host tests, linked images and Cortex-M33 execution with injected inputs.
+No physical power, clock, reset, peripheral or exception-entry measurements.
+
+Reproduce from the repository root with the selected compiler first in PATH:
+  ./tools/check.sh
+  /usr/bin/python3 tests/arm/check_image.py build/minimal --emulate
+  arm-none-eabi-nm -Sn --defined-only build/minimal/minimal.elf
+Use a fresh BUILD_ROOT for each compiler. See docs/minimal.md for the cmp test.
+
+Host diagnostics
+cc (GCC) 16.2.1 20260810
+boot.normal passed
+boot.data_missing passed
+boot.bss_dirty passed
+boot.bss_stage passed
+boot.bss_flags passed
+boot.wrong_source passed
+boot.source_changed passed
+boot.clock_unready passed
+boot.clock_unstable passed
+boot.clock_last_pair passed
+boot.component_missing passed
+boot.component_last_poll passed
+boot.component_no_budget passed
+boot.prior_error passed
+14/14 passed. The simulated missing device consumed exactly three calls,
+a last-poll response succeeded, and zero budget made no calls.
+A failed clock check prevented the optional probe and preserved the error.
+Clang 23.1.5 with -fsanitize=address,undefined -fno-sanitize-recover=all
+-fno-omit-frame-pointer also passed 14/14. LeakSanitizer required running the
+host tests outside the ptrace-restricted sandbox.
+
+Cortex-M33 builds
+arm-none-eabi-gcc (Arch Repository) 16.2.0
+minimal: 1448 bytes, MSP=0x200c0000, reset=0x08000401, g_boot=0x20000004
+72d59a3d1ce8678a30b83400816daff63abcb0e7e2d2b610eb59aec648da4a86  build/minimal/minimal.bin
+Two fresh Debug builds and the in-tree Debug binary matched byte for byte.
+08000400 00000028 T Reset_Handler
+08000428 00000006 T Idle_Loop
+0800042e 0000000c T Default_Handler
+0800043a 00000004 T Fault_Loop
+20000004 B _sbss
+20000004 0000000c B g_boot
+20000010 B _ebss
+Release (-DCMAKE_BUILD_TYPE=Release)
+minimal: 1332 bytes, MSP=0x200c0000, reset=0x08000401, g_boot=0x20000004
+9d3e87c27e9275ba172ab386d65a53d3b13ec99dcb66b649d4f045c5cfe5967c  minimal.bin
+arm-none-eabi-gcc (GNU Tools for STM32 14.3.rel1.20251027-0700) 14.3.1 20250623
+minimal: 1452 bytes, MSP=0x200c0000, reset=0x08000401, g_boot=0x20000004
+98da56addca705d2a51a78051d70d2ab7ce1f421d8249c2d076378d20aa367cd  minimal.bin
+
+Python 3.14.10 Unicorn 2.1.4
+All three configurations passed minimal.layout. Eight boot cases and two
+direct handler entries produced identical reports across the three binaries.
+The firmware read RCC_CSR once, followed by one CR/CFGR1 pair per clock poll.
+The emulator mapped the RCC region read-only to the CPU.
+normal: CSR=0x0c006600, polls=2, g_boot=(3, 0, 0x0c000000)
+handler: IPSR=3, g_boot=(3, 0x80000003, 0x0c000000)
+handler: IPSR=16, g_boot=(3, 0x80000010, 0x0c000000)
+no_flags: CSR=0x01ffffff, polls=2, g_boot=(3, 0, 0x00000000)
+wrong_source: CSR=0x10000000, polls=1, g_boot=(2, 3, 0x10000000)
+unready: CSR=0x20000000, polls=8, g_boot=(2, 4, 0x20000000)
+unstable: CSR=0x40000000, polls=8, g_boot=(2, 4, 0x40000000)
+last_pair: CSR=0x82000000, polls=8, g_boot=(3, 0, 0x82000000)
+bad_data: CSR=0xffffffff, polls=0, g_boot=(1, 1, 0xfe000000)
+dirty_bss: CSR=0x04000000, polls=0, g_boot=(1, 2, 0x04000000)
+
+Build and test inputs (SHA-256)
+31ccdecaf9fa84f66eff4c43c6b8f1b06c0bfae364ce0362d91d36bfb0374654  CMakeLists.txt
+0e39cb51bdf54e55b26f8eb9c83828a4b14e6c27e08842947dd571accbf04a75  cmake/arm-none-eabi.cmake
+40b2d13b514fb0b98a57b8665a12b561e481983cc0b1de43a54f800a28277d08  tools/check.sh
+ae316e026d03b1da906ac4a0395e4a4dd828bcebf2282eaa20ac1cb5d892771b  firmware/stm32/app/boot.c
+e70617c5fddd00d98561129afa6308f0b9c861ffdc10ed56c7a04a913ede2686  firmware/stm32/app/boot.h
+75caab7b663814f16c9a8d7ddbcdb2ac5b02f69f5105bc452a33f32b42eb10f2  firmware/stm32/bsp/clock.c
+80634d179fd77921e1ef534434a71e79c2397c5a638c148c8a7f896f182c8655  firmware/stm32/bsp/clock.h
+30a91e320431dbf7513719ba3961d2a0665d42e321aa33a3e55962887e9e9f97  firmware/stm32/bsp/main.c
+023d879317b3cd1feae198589a497b8f0612d5e14d40d0935856ad39c877ca8e  firmware/stm32/bsp/startup.S
+60871b9613d1fe4cd0afb1674f2a22b9fd8053095a97c0f0e25140db4e2b9cf7  firmware/stm32/bsp/stm32u5a5rj.ld
+559146b950c61bcadbfe8158323ec5fc70d49df8e269a0e3cf315771e7e86d76  tests/host/test_boot.c
+25735bd399d55618fa026d6f6794852b54859777fd119ff25c5508ddb69cc157  tests/arm/check_image.py

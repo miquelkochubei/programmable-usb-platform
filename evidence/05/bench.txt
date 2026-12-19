@@ -1,0 +1,46 @@
+2026-12-19 | Phase 05 | REV0 offline preparation
+Status: kit verified. Equipment, fixture and power sign-off remain open.
+
+Rebuild from the repository root
+  /usr/bin/python3 tools/prepare_bench.py --emulate
+
+The software-only kit passed all 75 SHA256SUMS checks after extraction.
+Running bash tools/check.sh inside the extracted directory passed 16/16
+host tests and both image layout checks. Both rebuilt BIN files matched
+the packaged copies and the original internal builds using cmp.
+No schematic, pin map, IOC, layout or manufacturing files are required.
+Use the BIN hashes below to compare runs. Temporary paths, timestamps,
+logs and debug sections can change the ZIP, ELF and MAP hashes.
+
+Software kit. Linux, CMake 4.5.1, Ninja 1.13.2, GNU Arm GCC 16.2.0,
+Binutils 2.47.20260726, Newlib 4.6.0, native GCC 16.2.1, Python 3.14.10
+for packaging and Unicorn 2.1.4. Debug builds. Each image matched across
+two clean build directories. The minimal BIN still matches phase 03.
+  minimal phase 03 (no embedded version), 1448 bytes
+  72d59a3d1ce8678a30b83400816daff63abcb0e7e2d2b610eb59aec648da4a86
+  usb-diag 0.1.0-dev4, 13336 bytes, lab VID/PID 0xCAFE/0x4001
+  bffe88918d9b37eb395e21e7ed694a1ec92709a80adebc7cf27413a0055badde
+
+Second toolchain check. GNU Tools for STM32 14.3.rel1, GCC 14.3.1.
+Both BIN files matched across two fresh builds with this compiler. The
+Cortex-M33 emulation passed for both images. These builds are outside the kit.
+  minimal phase 03, 1452 bytes
+  98da56addca705d2a51a78051d70d2ab7ce1f421d8249c2d076378d20aa367cd
+  usb-diag 0.1.0-dev4, 13440 bytes
+  2077713da497b5ce99914b5c47b1d153e8dba43a13d8d2a6a226c8f379ea1161
+
+Offline checks
+  The private hardware review covered 26 MCU assignments and USB clock
+  settings. No PCB connectivity or fixture checks were performed.
+  All 39 third_party/SHA256SUMS entries passed.
+  Alternate test-only VID/PID 0x1234/0x5678 passed the descriptor checks and
+  changed only usb-diag.bin. No project VID/PID allocation has been confirmed.
+  OpenOCD 0.12.0-01004-g9ea7f3d64-dirty parsed interface/stlink.cfg and
+  target/stm32u5x.cfg, selected hla_swd and listed stm32u5x.cpu before
+  shutdown. It warned about secure-mode debugging. No probe was opened.
+
+Pending before connecting a REV0 unit
+  Check the actual assembly revision and fixture view, probe model,
+  voltage reference, ground, contact continuity, VBUS path and approved
+  limits using docs/bench.md and tests/hil/run-template.md.
+  No physical validation or phase 06-08 results.

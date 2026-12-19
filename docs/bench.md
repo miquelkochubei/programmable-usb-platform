@@ -1,0 +1,105 @@
+# REV0 bench kit
+
+**Pre-arrival only · STM32U5A5RJT6 · 2026-12-19.** The software checks can
+run with the board unplugged. Equipment, pad orientation, power limits and
+boot options still require operator confirmation. No step in the kit programs
+a target or changes option bytes.
+
+## Verify the kit
+
+From the project root, run `python3 tools/prepare_bench.py`. Add
+`--emulate` with a Python interpreter that has Unicorn installed. The builder
+checks the third-party file hashes, copies the software inputs, runs two
+clean builds and compares each pair of BIN files. It then extracts the ZIP
+under test and verifies the checksums. Find the result under `build/bench/`.
+The public build and the kit are independent of private board design files.
+
+After extracting the ZIP, run these commands in its top-level directory.
+
+```bash
+sha256sum --strict -c SHA256SUMS
+cat BUILD.txt
+python3 tools/usb_status.py --help
+```
+
+Every checksum should pass. Keep the ZIP checksum with the run. The kit
+contains `images/{minimal,usb-diag}.{elf,bin,map}`, the exact build inputs,
+`checks.log`, a Linux status reader and a blank run sheet.
+Use each ELF with its own BIN. Identify `minimal` by
+SHA-256. The USB version is also recorded in `firmware/stm32/usb/version.txt`.
+
+To repeat the software checks, run `bash tools/check.sh` in the extracted
+directory with the compiler versions and USB IDs from `BUILD.txt`. Set
+`USB_VID` and `USB_PID` together in the environment for custom IDs. Compare
+`build/minimal/minimal.bin` and `build/usb-diag/usb-diag.bin` with `images/`.
+ELF debug data and link maps can contain build paths.
+
+## Equipment to confirm before phase 06
+
+| Needed | Confirm and record |
+|---|---|
+| Current-limited 5 V input through the intended USB path | Approved attach and steady-state limits, current logging, disconnect method and a single VBUS source. Confirm the limit before connecting a PC. |
+| DMM and oscilloscope | Continuity and resistance with the board unpowered, rail startup, reset and current transients. Prepare suitable ground leads and a way to observe clock behavior without loading Y1. |
+| SWD probe compatible with STM32U5 and the target voltage | Probe model, firmware, adapter pinout, target voltage sensing, SWDIO, SWCLK, NRST and ground. An ST-LINK is one candidate. |
+| Fixture or accessible probes | Marked photo of the assembled side, connector edge, probe view, mirrored view if used, and contact alignment against the matching assembly revision. |
+| Linux USB host and known data path | USB 2.0 HS-capable port, data-capable extension or measured pass-through, `lsusb`, kernel log access, CDC-ACM driver and Python 3.9+. Identify the port and any hub. |
+
+With an ST-LINK configuration, this optional offline check should print
+`stm32u5x.cpu` and exit before opening a probe. Confirm the adapter and
+security configuration separately on the actual board.
+
+```bash
+openocd -f interface/stlink.cfg -f target/stm32u5x.cfg -c 'echo [target names]; shutdown'
+```
+
+## Arrival checklist
+
+1. Copy `tests/hil/run-template.md` to a private run directory outside the kit.
+   Record the PCB revision, unit, manufacturing package ID, firmware checksums,
+   instrument models, limits and stop conditions.
+2. With the board unpowered, inspect assembly, connector orientation, shorts
+   and rail resistance. Match the fixture to a marked PCB view and verify
+   continuity against the board documentation for the actual production run.
+   The published render shows additional test points. Resolve the revision
+   and pad labels before using a fixture.
+3. Confirm ground, voltage reference, SWDIO, SWCLK and NRST on the unpowered
+   assembly. Leave debugger power output disconnected. Preserve boot strap
+   defaults. Record orientation and measured continuity in the private run sheet.
+4. Stop if orientation, polarity, source isolation or the approved limit
+   remains uncertain. In phase 06 disconnect on a current limit trip, a rail
+   outside the agreed tolerance, unexpected heating or ESP back-power.
+   Capture the STM32 rail relative to ground, the ESP regulator enable and
+   the ESP supply rail.
+5. Check SWD identity and actual boot options before using either image.
+   Both assume internal flash at `0x08000000` with TrustZone disabled.
+   Confirm ROM DFU entry and return to normal boot independently using the
+   STM32U59/5A section of [ST AN2606](https://www.st.com/resource/en/application_note/an2606-introduction-to-system-memory-boot-mode-stmicroelectronics.pdf).
+6. In phase 07 use `minimal` first. Expect `g_boot.stage == 3` and
+   `g_boot.error == 0` at `Idle_Loop`. Record `p/x g_boot` and
+   `x/wx 0x46020cf4` in GDB. Verify HSE and PLL operation separately.
+   In phase 08 use `usb-diag` after those checks.
+
+## Phase 08 USB observation
+
+The provisional `CAFE:4001` pair is shared example space. Keep it on an
+isolated lab host and verify the physical port and product string before
+opening a tty. Record `lsusb -t`, `lsusb -v` for the selected bus/device,
+and the kernel attach log. Confirm the CDC-ACM port's USB parent. Replace
+the example tty with that device.
+
+```bash
+python3 tools/usb_status.py /dev/ttyACM0 --expect "$(cat firmware/stm32/usb/version.txt)"
+```
+
+Save the JSON and exit status. Expect `ok`, the selected version, stage 3 and
+zero error. A missing tty is an I/O failure. An open tty that returns no
+bytes is `absent`. A short line without LF is `truncated`. On failure, record
+`g_boot` with the matching ELF before reset. Stages 5–11 cover power, HSE,
+flash latency, PLL, system clock, PHY and stack startup in that order.
+The USB descriptor declares 100 mA provisionally. Use measurements and
+the approved power budget to review it.
+
+Record each cold connection individually, including failures. Verify power
+removal between trials. The proposed phase 08 target is 20 consecutive cold
+connections on one documented setup. A repeated read on a powered board
+counts as a warm query.

@@ -1,0 +1,6 @@
+*.md text eol=lf
+*.sh text eol=lf
+*.png binary
+SHA256SUMS text eol=lf
+# Preserve the exact bytes from the vendored upstream snapshots.
+third_party/*/** -text -whitespace linguist-vendored

@@ -1,0 +1,79 @@
+2026-12-13 | Phase 01 | fresh host + Cortex-M33 builds
+Command: BUILD_ROOT="<empty output directory>" ./tools/check.sh
+cc (GCC) 16.2.1 20260810
+arm-none-eabi-gcc (Arch Repository) 16.2.0
+GNU ld (GNU Binutils) 2.47.20260726
+cmake version 4.5.1
+Ninja 1.13.2
+Python 3.15.3
+
+-- The C compiler identification is GNU 16.2.1
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Configuring done (0.1s)
+-- Generating done (0.0s)
+-- Build files have been written to: <build>/host
+[1/4] Building C object CMakeFiles/boot.dir/firmware/stm32/app/boot.c.o
+[2/4] Building C object CMakeFiles/test_boot.dir/tests/host/test_boot.c.o
+[3/4] Linking C static library libboot.a
+[4/4] Linking C executable test_boot
+Test project <build>/host
+    Start 1: boot.normal
+1/5 Test #1: boot.normal ......................   Passed    0.00 sec
+    Start 2: boot.data_missing
+2/5 Test #2: boot.data_missing ................   Passed    0.00 sec
+    Start 3: boot.bss_dirty
+3/5 Test #3: boot.bss_dirty ...................   Passed    0.00 sec
+    Start 4: boot.wrong_source
+4/5 Test #4: boot.wrong_source ................   Passed    0.00 sec
+    Start 5: boot.clock_unready
+5/5 Test #5: boot.clock_unready ...............   Passed    0.00 sec
+
+100% tests passed out of 5
+
+Total Test time (real) =   0.00 sec
+-- The C compiler identification is GNU 16.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/arm-none-eabi-gcc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- The ASM compiler identification is GNU
+-- Found assembler: /usr/bin/arm-none-eabi-gcc
+-- Found Python3: ~/.local/share/mise/shims/python3.15 (found suitable version "3.15.3", minimum required is "3.9") found components: Interpreter
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: <build>/minimal
+[1/6] Building ASM object CMakeFiles/minimal.dir/firmware/stm32/bsp/startup.S.obj
+[2/6] Building C object CMakeFiles/minimal.dir/firmware/stm32/bsp/main.c.obj
+[3/6] Building C object CMakeFiles/boot.dir/firmware/stm32/app/boot.c.obj
+[4/6] Building C object CMakeFiles/minimal.dir/firmware/stm32/bsp/clock.c.obj
+[5/6] Linking C static library libboot.a
+[6/6] Linking C executable minimal.elf
+   text	   data	    bss	    dec	    hex	filename
+   1348	      4	      8	   1360	    550	<build>/minimal/minimal.elf
+Test project <build>/minimal
+    Start 1: minimal.layout
+1/1 Test #1: minimal.layout ...................   Passed    0.04 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =   0.04 sec
+99e554822cfe46d8a367b51d76b9d537b8b064ce2d548fd6cd80f23816d67107  <build>/minimal/minimal.bin
+
+Second clean build: identical minimal.bin (cmp exit 0)
+Image sections (arm-none-eabi-objdump -h):
+Idx Name          Size      VMA       LMA       File off  Algn
+  0 .isr_vector   00000400  08000000  08000000  00001000  2**10
+  1 .text         00000144  08000400  08000400  00001400  2**2
+  2 .data         00000004  20000000  08000544  00002000  2**2
+  3 .bss          00000008  20000004  08000548  00002004  2**2
+08000400 T Reset_Handler
+08000428 T Idle_Loop
+08000448 T main
+20000004 B g_boot
+200bfc00 A _sstack
+200c0000 R _estack
