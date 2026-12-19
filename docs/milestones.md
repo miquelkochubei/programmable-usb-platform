@@ -6,6 +6,9 @@ fixture orientation before starting phase 06. Hardware design files are
 maintained separately. The [roadmap](roadmap.md) lists work that can
 proceed on a development machine and the [research plan](security-research.md)
 defines later endpoint tests.
+The seven STM32 images include a [read-only MSC fixture](msc-lab.md);
+the [recovery rehearsal](recovery.md) and [kit preflight](../tools/hil_preflight.py)
+are software checks only.
 
 The proposed `v0.1.0-bringup` milestone covers phases 00–08. A REV0 unit should
 boot repeatedly, expose diagnostics over SWD, recover and report its version

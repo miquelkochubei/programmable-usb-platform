@@ -19,7 +19,7 @@ arm-none-eabi-nm -n build/usb-diag/usb-diag.elf | grep -E 'g_boot|usb_run|OTG_HS
 
 Only the emulation command needs Unicorn. The other outputs are
 `build/usb-diag/usb-diag.bin` and `build/usb-diag/usb-diag.map`. A single
-`./tools/check.sh` runs the host tests and checks all six images.
+`./tools/check.sh` runs the host tests and checks all seven images.
 
 The default `0xCAFE/0x4001` follows the
 [TinyUSB example convention](https://github.com/hathach/tinyusb/blob/0.21.0/examples/device/cdc_dual_ports/src/usb_descriptors.c).

@@ -3,7 +3,7 @@
 **Implemented pre-board experiment, pending physical validation.** The
 research question is what access a person with brief physical access to a
 USB port receives under a defined endpoint policy, and whether the defender
-can account for each decision. Three independently built USB profiles now
+can account for each decision. Four independently built USB profiles now
 support a controlled comparison. No endpoint assessment result is claimed.
 
 ## Scope and baseline
@@ -43,6 +43,7 @@ so record both before interpreting a trial.
 | `hid-lab` | `CAFE:4002` | HID boot keyboard | One F13 press/release after local arm and trigger |
 | `composite-lab` | `CAFE:4003` | CDC control + data + HID boot keyboard | Independent CDC status and local HID marker |
 | `composite-lab` with matched identity | `CAFE:4001` | The same three composite interfaces | The same device descriptor and identity strings as `usb-diag`; the configuration adds HID |
+| [`msc-lab`](msc-lab.md) | `CAFE:4004` | One read-only MSC interface | Synthetic FAT12 file for mount, read and write-refusal observations |
 
 The distinct-ID runs inventory the profiles. For the policy hypothesis,
 compare `usb-diag` with the matched composite image on the same isolated
@@ -97,9 +98,19 @@ model; it is not evidence about physical endpoint policy.
 | USB admission policy | The implemented profile inventory and [read-only Linux snapshot](../tools/usb_policy_snapshot.py); policy log adapter still planned | Compare explicitly allowed and denied lab profiles on the same host. Produce an expected-versus-observed table, with inconclusive runs marked separately. |
 | Composite-device trust | The implemented CDC+HID image and a dedicated receiver for each interface | Compare individually approved functions with the same functions grouped together. Report driver binding, effective access and policy evidence per interface. |
 | HID visibility | The [local-trigger F13 image](hid-lab.md), a physical button and activity indication, plus a dedicated test window with an event counter | Compare an idle connection with one operator-triggered test event. Verify that the receiver sees exactly the intended event and that disconnect leaves no input active. |
-| Removable-media policy | A read-only volume with synthetic files and a known manifest | Compare mount decisions, read access, write refusal and endpoint events against the configured policy. Check fixture integrity after the run. |
+| Removable-media policy | The implemented [read-only FAT12 fixture](msc-lab.md) with a known file hash | Compare mount decisions, read access, write refusal and endpoint events against the configured policy. Check fixture integrity after the run. |
 | Detection and recovery | A timeline joining device status, host enumeration, policy logs and alert timestamps | Compare cold attach, warm reset and reconnect. Measure missing events, duplicate alerts and observation delay. Record recovery after an interrupted session. |
 | Platform self-protection | A review of the USB, radio, configuration and firmware-update trust boundaries | Test unpaired status requests, invalid configurations and interrupted updates with fixtures. Verify local stop, recovery and preservation of the last valid state. |
+
+The MSC fixture adds a separate host trust boundary. A host can send
+arbitrary SCSI commands and offsets. The application accepts only bounded
+reads, exposes no NOR contents and rejects writes. The native test exercises
+`READ(10)`, `MODE SENSE(6)` and rejected `WRITE(10)` through TinyUSB at both
+speeds; it does not establish how any real endpoint policy treats removable
+media. The USB and ESP update paths remain unimplemented. Their design must
+define authenticated images, rollback and a recovery route before they are
+made remotely reachable. The current UART health protocol is not an update
+authorization mechanism.
 
 For the first host adapters, use the Linux kernel's
 [USB device and interface authorization](https://docs.kernel.org/usb/authorization.html)

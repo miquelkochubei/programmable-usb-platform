@@ -19,8 +19,11 @@ Runtime selection between profiles is future work.
 | [`io-diag`](io-diag.md) | Nominal 4 MHz MSIS, SysTick and TIM1 update | Exercise two GPIO outputs and one sampled input. Read `g_io` and `g_boot` over SWD. |
 | [`nor-diag`](nor-diag.md) | Nominal 4 MHz MSIS, no interrupts | Read JEDEC ID and 16 bytes through OCTOSPI1. Read `g_nor` and `g_boot` over SWD. |
 | [`usb-diag`](usb-diag.md) | HSE, PLL1R, internal HS PHY, SysTick and OTG_HS | Service one CDC-ACM interface. The [reader](../tools/usb_status.py) requests the version and boot report. |
+| [`hid-lab`](hid-lab.md) | Same USB clock and interrupts; local button and LED | Send one locally triggered F13 press and release. |
+| [`composite-lab`](security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device) | Same USB clock and interrupts; local button and LED | Serve CDC diagnostics and the HID lab controller concurrently. |
+| [`msc-lab`](msc-lab.md) | Same USB clock and interrupts; no external storage | Serve a synthetic read-only FAT12 volume for removable-media policy tests. |
 
-The two interrupt-driven images each own their vector slots and their own
+The interrupt-driven images each own their vector slots and their own
 timebase. [Image checks](../tests/arm/check_image.py) verify the vector
 targets, memory layout and which functions survived linking. The
 [original diagnostic binaries](../evidence/05/bench.txt) are reference
@@ -115,6 +118,15 @@ is pending. Keep flash writes and radio operations out of interrupt context.
   Confirm actual boot options and ROM recovery in phase 06. Keep profile
   selection, wireless management and firmware updates disabled in these
   diagnostic images.
+
+No diagnostic image enables an automatic watchdog reset. `g_boot` lives in
+ordinary SRAM and would be cleared at startup; a reset before an operator
+captures it can erase the useful fault reason. Before adding a watchdog,
+choose and validate a retained record with version, sequence, stage, cause
+and CRC. Read it at next boot, expose it over diagnostics and limit repeated
+automatic resets. Validate retention over the actual reset and power paths
+on the board. A watchdog may then act on measured foreground stalls, while
+an unavailable NOR or ESP must leave core diagnostics usable.
 
 The [NOR model](storage.md) gates writes on identity and an explicit
 region decision. The read-only [board probe](nor-diag.md) has a bounded

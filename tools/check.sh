@@ -13,20 +13,21 @@ build_and_test() {
     ctest --test-dir "$out" --output-on-failure --no-tests=error
 }
 
-if (( $# > 1 )) || [[ ! $mode =~ ^(host|minimal|io-diag|nor-diag|usb-diag|hid-lab|composite-lab|all)$ ]]; then
-    echo "Usage: $0 [host|minimal|io-diag|nor-diag|usb-diag|hid-lab|composite-lab|all]" >&2
+if (( $# > 1 )) || [[ ! $mode =~ ^(host|minimal|io-diag|nor-diag|usb-diag|hid-lab|composite-lab|msc-lab|all)$ ]]; then
+    echo "Usage: $0 [host|minimal|io-diag|nor-diag|usb-diag|hid-lab|composite-lab|msc-lab|all]" >&2
     exit 2
 fi
 
 if [[ $mode == host || $mode == all ]]; then
     build_and_test host -DUSB_VID="$vid" -DUSB_PID="${USB_PID:-0x4001}"
 fi
-for image in minimal io-diag nor-diag usb-diag hid-lab composite-lab; do
+for image in minimal io-diag nor-diag usb-diag hid-lab composite-lab msc-lab; do
     if [[ $mode == "$image" || $mode == all ]]; then
         args=(-DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/arm-none-eabi.cmake" -DREV0_IMAGE="$image")
-        if [[ $image == usb-diag || $image == hid-lab || $image == composite-lab ]]; then
+        if [[ $image == usb-diag || $image == hid-lab || $image == composite-lab || $image == msc-lab ]]; then
             pid="${USB_PID:-0x4001}"
             if [[ $image == hid-lab ]]; then pid="${USB_PID:-0x4002}"; fi
+            if [[ $image == msc-lab ]]; then pid="${USB_PID:-0x4004}"; fi
             if [[ $image == composite-lab ]]; then
                 pid="${USB_PID:-0x4003}"
                 if [[ ${MATCH_CDC_IDENTITY:-0} == 1 ]]; then

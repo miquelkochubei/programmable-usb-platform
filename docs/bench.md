@@ -23,15 +23,21 @@ python3 tools/usb_status.py --help
 ```
 
 Every checksum should pass. Keep the ZIP checksum with the run. The kit
-contains `images/{minimal,io-diag,nor-diag,usb-diag,hid-lab,composite-lab}.{elf,bin,map}`, the exact build inputs,
+contains `images/{minimal,io-diag,nor-diag,usb-diag,hid-lab,composite-lab,msc-lab}.{elf,bin,map}`, the exact build inputs,
 `checks.log`, a Linux status reader and a blank run sheet.
 Use each ELF with its own BIN. Identify `minimal`, `io-diag` and
 `nor-diag` by SHA-256. The USB version is also recorded in `firmware/stm32/usb/version.txt`.
 
+From outside the extracted kit, open a new run record with
+`python3 <kit>/tools/hil_preflight.py --kit <kit> --output <new-run-dir>`.
+This rechecks every packaged checksum, copies the blank run sheet and records
+the seven BIN hashes. The result explicitly says hardware and limits are
+unapproved. It does not connect to a target or start a power supply.
+
 To repeat the software checks, run `bash tools/check.sh` in the extracted
 directory with the compiler versions and USB IDs from `BUILD.txt`. Set
 `USB_VID` and `USB_PID` together in the environment for custom IDs. Without
-an override, the USB images use example PIDs `4001`, `4002` and `4003`.
+an override, the USB images use example PIDs `4001` through `4004`.
 Compare
 each `build/<image>/<image>.bin` with the corresponding BIN in `images/`.
 ELF debug data and link maps can contain build paths.
@@ -73,7 +79,7 @@ openocd -f interface/stlink.cfg -f target/stm32u5x.cfg -c 'echo [target names]; 
    Capture the STM32 rail relative to ground, the ESP regulator enable and
    the ESP supply rail.
 5. Check SWD identity and actual boot options before using any image.
-   All six assume internal flash at `0x08000000` with TrustZone disabled.
+   All seven assume internal flash at `0x08000000` with TrustZone disabled.
    Confirm ROM DFU entry and return to normal boot independently using the
    STM32U59/5A section of [ST AN2606](https://www.st.com/resource/en/application_note/an2606-introduction-to-system-memory-boot-mode-stmicroelectronics.pdf).
 6. In phase 07 use `minimal` first. Expect `g_boot.stage == 3` and
@@ -151,3 +157,8 @@ Use the [F13 receiver](hid-lab.md) for separate idle and triggered captures.
 For the composite image's CDC channel, use `tools/usb_status.py` with
 `--profile comp-lab` and the expected version. A profile mismatch means
 the selected tty did not return the requested firmware profile.
+
+After `usb-diag` passes, the [MSC fixture](msc-lab.md) can be tested on the
+same isolated host. Record its mount decision, the file hash, refused write
+and policy event separately. It does not use U3 and is not a writable
+transfer channel.

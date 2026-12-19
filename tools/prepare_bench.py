@@ -15,7 +15,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-IMAGES = ("minimal", "io-diag", "nor-diag", "usb-diag", "hid-lab", "composite-lab")
+IMAGES = ("minimal", "io-diag", "nor-diag", "usb-diag", "hid-lab", "composite-lab", "msc-lab")
 
 
 def digest(path):
@@ -43,7 +43,8 @@ def snapshot(kit):
         "firmware/stm32/usb/*.[ch]", "firmware/stm32/usb/version.txt", "tests/arm/*.py",
         "tests/host/*.c", "tests/host/*.py", "tools/check.sh", "tools/usb_status.py",
         "tools/usb_policy_snapshot.py", "tools/hid_event_probe.py",
-        "tests/hil/run-template.md", "tests/fixtures/*.json", "tools/run_record.py",
+        "tools/hil_preflight.py", "tests/hil/run-template.md", "tests/fixtures/*.json",
+        "tools/run_record.py",
     ):
         files.extend(ROOT.glob(pattern))
     for source in files:
@@ -55,7 +56,8 @@ def snapshot(kit):
         guide.replace("[the read-only NOR probe](nor-diag.md)", "the read-only NOR probe")
         .replace("[F13 receiver](hid-lab.md)", "F13 receiver")
         .replace("[security experiment](security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device)",
-                 "security experiment"))
+                 "security experiment")
+        .replace("[MSC fixture](msc-lab.md)", "MSC fixture"))
 
 
 def prepare(kit, work, emulate):
@@ -75,6 +77,7 @@ def prepare(kit, work, emulate):
         f"hid-lab VID/PID {vid}/{pid or '0x4002'}",
         f"composite-lab {version} VID/PID {vid}/{pid or ('0x4001' if matched else '0x4003')}"
         + (" (matched CDC identity)" if matched else ""),
+        f"msc-lab VID/PID {vid}/{pid or '0x4004'}; synthetic read-only FAT12, no NOR",
         f"Python {platform.python_version()}",
     ]
     for tool in ("cmake", "ninja", "arm-none-eabi-gcc", "arm-none-eabi-ld"):

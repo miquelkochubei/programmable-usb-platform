@@ -11,7 +11,7 @@ and which observations must wait for hardware.
 | Current baseline | Still open |
 |---|---|
 | [Reset and fault reporting](minimal.md) in internal flash and SRAM | Real boot configuration, reset causes and SWD access |
-| [CDC-ACM diagnostic](usb-diag.md), [HID lab](hid-lab.md) and CDC+HID composite images, with simulated full-speed and high-speed transfers | Enumeration, interrupts, signal quality, actual speed, HID input event and current |
+| [CDC-ACM diagnostic](usb-diag.md), [HID lab](hid-lab.md), CDC+HID composite and [read-only MSC lab](msc-lab.md) images, with simulated full-speed and high-speed transfers | Enumeration, interrupts, signal quality, actual speed, host input and storage access, and current |
 | [Reproducible bench kit](bench.md), host tests and Cortex-M33 emulation | Equipment, fixture orientation, power limits and first unit assignment |
 | [I/O diagnostic](io-diag.md), including button filtering and cross-checks between two interrupt sources | Actual pin levels, button bias, clock rates and interrupt delivery |
 | [Firmware architecture](firmware-architecture.md), NOR model and ESP UART health protocol | Physical storage and ESP integration, additional application profiles and wireless operation |
@@ -22,7 +22,7 @@ Week 1 is complete in software. The NOR model and ESP UART protocol are
 implemented in the host environment. The read-only OCTOSPI probe is also built.
 Physical validation and further integration rehearsal are the next
 boundaries. The weeks describe a proposed order, not a waiting
-period. If boards arrive early, start with phase 05 sign-off. Keep all six
+period. If boards arrive early, start with phase 05 sign-off. Keep all seven
 images independently buildable.
 A passing model test leaves the corresponding physical phase open.
 
@@ -33,6 +33,11 @@ records device and interface authorization and driver binding separately.
 The [F13 receiver](../tools/hid_event_probe.py) is tested with synthetic
 sysfs and input events. The physical USB path and actual host reception
 remain open.
+
+The [`msc-lab`](msc-lab.md) image now offers a synthetic FAT12 fixture from
+internal Flash only. Native USB transfers and the generated file system pass
+software checks. A physical mount, file read, write refusal and policy
+decision remain open.
 
 ### Week 1 · Firmware boundaries and board I/O
 
@@ -96,13 +101,14 @@ UART operation and then SDIO on the board.
 - [x] Add Linux sysfs lookup for the selected tty's USB parent and negotiated
   speed, plus host-log and power-evidence checksums. Test with a synthetic
   sysfs tree. Confirm the mapping on an actual port during phase 08.
-- [ ] Rehearse reset, disconnect, missing flash and ESP restart cases.
-  Specify which failures permit degraded operation and when a watchdog
-  should intervene. Preserve a failure reason before any automatic restart.
-- [ ] Prepare a hardware-in-the-loop runner for physical power-up. Keep
-  power-up, device selection and destructive storage checks explicit.
-  Generate the [run sheet](../tests/hil/run-template.md) and agree on the
-  current budget, test equipment and stop conditions.
+- [x] Rehearse the software portions of reset, USB disconnect, missing flash
+  and ESP restart using the [fault matrix](recovery.md). Specify degraded
+  behavior and the [watchdog gate](firmware-architecture.md#failure-and-recovery-boundaries).
+  Actual combined behavior is pending phase 11.
+- [x] Add a [kit preflight](../tools/hil_preflight.py) that verifies every
+  packaged file and creates an unapproved [run sheet](../tests/hil/run-template.md).
+  It touches no hardware. Physical power-up, device selection and destructive
+  storage checks still require equipment, limits and an assembled unit.
 - [ ] Confirm the USB identity plan before distributing prototypes. Keep
   the example VID/PID on isolated lab hosts and check the provisional
   descriptor power budget against the eventual board measurements.
@@ -135,7 +141,7 @@ return to diagnostics after reset.
 | Proposed work | First acceptance test |
 |---|---|
 | Keyboard and mouse HID | The [F13 lab image](hid-lab.md) binds local arm, trigger, cancel and release to TinyUSB HID. Verify one known event in a lab receiver after arrival. Mouse support is still planned. |
-| Read-only mass storage | A synthetic fixture mounts read-only. The host reads the expected file hash and writes leave it unchanged. |
+| Read-only mass storage | The [synthetic FAT12 image](msc-lab.md) passes native transfers and file-system checks. A physical host must mount it, read the expected file hash and observe write refusal. |
 | Composite USB | The CDC+HID image, matched identity variant and [security experiment](security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device) are ready in software. Compare interface authorization, driver binding, effective access and policy logs on each lab OS. |
 | Wireless management | Begin with authenticated, read-only status. Verify that a radio outage or revoked pairing leaves local control and recovery available. |
 | Firmware maintenance | Specify authenticated updates and recovery for both processors, including the proposed UART update path for the ESP. Test interrupted updates before field use. |

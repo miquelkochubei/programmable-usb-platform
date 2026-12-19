@@ -1,0 +1,28 @@
+REV0 pre-board MSC and recovery software run, 2026-12-19
+No assembled board or endpoint policy was tested.
+
+Command: /usr/bin/python3 tools/prepare_bench.py --emulate --output /tmp/usb-sync.6oCWFF3a/pubkit
+Result: two clean builds had identical BIN bytes for all seven STM32 images.
+Native tests: 50/50 passed on each clean build.
+ARM image layout checks: 7/7 passed on each clean build.
+Cortex-M33 emulation: all seven images passed their synthetic startup cases.
+Extracted software kit checksum: verified.
+Software ZIP SHA-256: 1e6c232328cd9f6c06dc4d206b8f10cebeb52733c0872d1d13b05d9931ee7b2b
+msc-lab.bin SHA-256: 507711387e9f71ae45abf01225942ce15cbf94f666b0c29e6e0dc2fdea0b4799
+
+Command: build/host/test_msc_usb --dump > /tmp/rev0-msc-lab.img
+Command: fsck.fat -nv /tmp/rev0-msc-lab.img
+Result: exit 0; FAT12, 512-byte sectors, 128 sectors, 124 data clusters,
+one used cluster, no reported error. README.TXT size 152 bytes.
+README.TXT SHA-256: 65ddb867a7a72c201ce1a8c0926be3f91d6748b394d58ff00c27746b53044a75
+Native MSC transport test: FS and HS READ(10), MODE SENSE(6) write-protect bit,
+failed WRITE(10) status and unchanged sector passed. Invalid read bounds rejected.
+ASAN/UBSAN native MSC run: passed with ASAN_OPTIONS=detect_leaks=0.
+Leak detection was unavailable in this sandbox (LeakSanitizer fatal error).
+
+Command: python3 tools/hil_preflight.py --kit <verified extracted software kit> --output /tmp/rev0-preflight-dryrun
+Result: all kit hashes verified; seven image hashes recorded; hardware_checked=false;
+equipment_and_limits_approved=false. No target was accessed.
+
+Software fault-rehearsal crosswalk: docs/recovery.md. Physical USB, SWD, NOR,
+ESP, current, fixture orientation and endpoint policy decisions remain open.

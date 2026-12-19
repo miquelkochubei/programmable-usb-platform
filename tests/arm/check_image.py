@@ -21,9 +21,10 @@ def require(condition, message):
 
 
 def check_layout(directory, image, name):
-    usb = name in ("usb-diag", "hid-lab", "composite-lab")
+    usb = name in ("usb-diag", "hid-lab", "composite-lab", "msc-lab")
     hid = name in ("hid-lab", "composite-lab")
     cdc = name in ("usb-diag", "composite-lab")
+    msc = name == "msc-lab"
     io = name == "io-diag"
     nor = name == "nor-diag"
     elf = directory / f"{name}.elf"
@@ -80,6 +81,8 @@ def check_layout(directory, image, name):
         require((func in sym) == cdc, f"unexpected linkage for {func}")
     for func in ("hidd_open", "hid_lab_usb_poll", "hid_board_init", "g_hid_usb"):
         require((func in sym) == hid, f"unexpected linkage for {func}")
+    for func in ("mscd_open", "tud_msc_read10_cb", "tud_msc_is_writable_cb"):
+        require((func in sym) == msc, f"unexpected linkage for {func}")
     if hid:
         require(sizes.get("g_hid_usb") == 20 and
                 bss <= sym["g_hid_usb"] <= bss_end - 20,
@@ -159,14 +162,14 @@ def emulate(image, sym, name, csr, ready, expected, *, cfgr1=0, corrupt=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    parser.add_argument("--image", choices=("minimal", "io-diag", "nor-diag", "usb-diag", "hid-lab", "composite-lab"), default="minimal")
+    parser.add_argument("--image", choices=("minimal", "io-diag", "nor-diag", "usb-diag", "hid-lab", "composite-lab", "msc-lab"), default="minimal")
     parser.add_argument("--emulate", action="store_true")
     args = parser.parse_args()
     binary = (args.directory / f"{args.image}.bin").read_bytes()
     symbols = check_layout(args.directory, binary, args.image)
-    if args.emulate and args.image in ("usb-diag", "hid-lab", "composite-lab"):
+    if args.emulate and args.image in ("usb-diag", "hid-lab", "composite-lab", "msc-lab"):
         from emulate_usb import exercise
-        exercise(binary, symbols, hid=args.image != "usb-diag")
+        exercise(binary, symbols, hid=args.image in ("hid-lab", "composite-lab"))
     elif args.emulate and args.image == "io-diag":
         from emulate_io import exercise
         exercise(binary, symbols)

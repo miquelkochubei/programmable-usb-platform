@@ -169,7 +169,7 @@ void usb_run(volatile struct boot_report *report)
 #ifdef COMPOSITE_LAB_IMAGE
         usb_diag_poll(report);
 #endif
-#else
+#elif defined(USB_DIAG)
         usb_diag_poll(report);
 #endif
         __WFI(); /* SysTick also wakes us if an event arrived just before sleep. */
