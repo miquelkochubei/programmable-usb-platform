@@ -34,6 +34,8 @@ emulation uses synthetic register values. The storage and ESP link modules
 compile for Arm and have host models. The `nor-diag` image is prepared to
 read external flash on a board; its bus behavior is not yet measured. All
 STM32 images keep the ESP32-C6 idle.
+The separate [ESP32-C6 health image](firmware/esp32c6/README.md) passes its
+[ESP-IDF CI build](https://github.com/miquelkochubei/programmable-usb-platform/actions/runs/50484976748).
 
 ## Try it without a board
 

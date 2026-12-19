@@ -35,7 +35,6 @@ not grant privileged commands or establish an authenticated channel.
 The [host tests](../tests/host/test_link.c) cover split frames, malformed
 frames, supply sequencing, silence, a peer reset and stale replies. The
 ESP-IDF toolchain is currently absent from this workstation. The
-[firmware CI workflow](../.github/workflows/firmware.yml) builds the ESP
-project on GitHub after publication. Confirm its result before treating
-the ESP image as build-verified. Physical power, UART and SDIO checks remain
-in phase 10.
+[firmware CI run](https://github.com/miquelkochubei/programmable-usb-platform/actions/runs/50484976748)
+built the ESP project successfully. Physical power, UART and SDIO checks
+remain in phase 10.

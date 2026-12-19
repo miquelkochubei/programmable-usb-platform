@@ -49,7 +49,9 @@ def snapshot(kit):
         target = kit / source.relative_to(ROOT)
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, target)
-    shutil.copy2(ROOT / "docs/bench.md", kit / "README.md")
+    guide = (ROOT / "docs/bench.md").read_text()
+    (kit / "README.md").write_text(
+        guide.replace("[the read-only NOR probe](nor-diag.md)", "the read-only NOR probe"))
 
 
 def prepare(kit, work, emulate):

@@ -20,8 +20,8 @@ and which observations must wait for hardware.
 
 Week 1 is complete in software. The NOR model and ESP UART protocol are
 implemented in the host environment. The read-only OCTOSPI probe is also built.
-Physical validation, an ESP-IDF build and further integration rehearsal are
-the next boundaries. The weeks describe a proposed order, not a waiting
+Physical validation and further integration rehearsal are the next
+boundaries. The weeks describe a proposed order, not a waiting
 period. If boards arrive early, start with phase 05 sign-off. Keep all four
 diagnostics independently buildable.
 A passing model test leaves the corresponding physical phase open.
@@ -64,7 +64,7 @@ fitted part, geometry and approved test region before any physical erase.
 ### Week 3 · ESP32-C6 bring-up and interprocessor communication
 
 - [x] Write a minimal [ESP-IDF health image](../firmware/esp32c6/README.md)
-  for UART0. Keep the radios idle. Build verification is pending in CI.
+  for UART0. Keep the radios idle. Its independent CI build passed.
 - [x] Define [STM32-side states](esp-link.md) for power, a stable rail,
   reset, readiness and timeout. Test a silent peer in the host model.
 - [x] Specify a bounded UART frame with version, sequence and CRC. Test
@@ -75,8 +75,9 @@ fitted part, geometry and approved test region before any physical erase.
   ownership and flow control. Keep UART as the recovery path.
 
 **Current evidence.** [Protocol tests](../evidence/09/storage-link.txt)
-replay fragmented and stale replies and a silent peer. The ESP-IDF image
-needs its independent CI build. Phase 10 must confirm power sequencing,
+replay fragmented and stale replies and a silent peer. The
+[ESP-IDF CI build](https://github.com/miquelkochubei/programmable-usb-platform/actions/runs/50484976748)
+passed. Phase 10 must confirm power sequencing,
 UART operation and then SDIO on the board.
 
 ### Week 4 · Integration rehearsal and lab tools
@@ -84,7 +85,9 @@ UART operation and then SDIO on the board.
 - [x] Add a [run recorder](../tools/run_record.py) for a selected USB query,
   unit, firmware hash, result and supplied power-off evidence. Rehearse
   synthetic cold, warm and failed trials in a host test.
-- [ ] Add physical negotiated-speed and host-log collection on a known port.
+- [x] Add Linux sysfs lookup for the selected tty's USB parent and negotiated
+  speed, plus host-log and power-evidence checksums. Test with a synthetic
+  sysfs tree. Confirm the mapping on an actual port during phase 08.
 - [ ] Rehearse reset, disconnect, missing flash and ESP restart cases.
   Specify which failures permit degraded operation and when a watchdog
   should intervene. Preserve a failure reason before any automatic restart.

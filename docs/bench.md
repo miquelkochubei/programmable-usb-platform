@@ -102,8 +102,12 @@ python3 tools/run_record.py --dry-run tests/fixtures/run-synthetic.json \
 
 For a physical USB query, select a tty, unit, exact BIN, expected version,
 start kind and output path explicitly. A cold trial also needs an operator
-log file documenting power removal. The tool records the query result and
-the supplied evidence path. It cannot verify power removal electrically.
+log file documenting power removal. Pass `--host-log` with a saved kernel or
+policy log if available. The tool resolves the tty's USB parent in Linux
+sysfs and records its bus/device numbers, VID/PID and negotiated speed. It
+also records SHA-256 hashes of the supplied logs. A cold query without a
+resolved USB parent does not count toward the physical target. The tool
+cannot verify power removal electrically or interpret a host policy log.
 
 ## Phase 08 USB observation
 

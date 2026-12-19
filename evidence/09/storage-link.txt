@@ -13,6 +13,11 @@ Observed: 37/37 native tests, four/four ARM layout checks and all four
 synthetic Cortex-M33 emulation runs passed. Clang 23.1.5 with AddressSanitizer
 and UBSan passed 37/37 native tests. LeakSanitizer was disabled because it
 cannot run in this sandbox; its initial fatal error was environmental.
+GNU Tools for STM32 GCC 14.3.1 also passed 37 native tests and all four ARM
+layout checks. Its original minimal, io-diag and usb-diag BIN hashes still
+match the earlier baseline in evidence/05 and evidence/07. The new nor-diag
+BIN hash with GCC 14.3.1 is
+639b1775b610225df061644101fb99fde0feef57ca910fc2c62665606941756f.
 
 BIN SHA-256 (GCC 16.2.0 Arm):
   minimal   72d59a3d1ce8678a30b83400816daff63abcb0e7e2d2b610eb59aec648da4a86
@@ -31,9 +36,15 @@ timing. No physical program or erase has been authorized or attempted.
 
 ESP tests: split frames, malformed length/CRC, power sequencing, reply
 timeout, peer reset and stale replies. The shared library compiles for Arm.
-The ESP-IDF UART health image has not yet been built in this workstation; a
-separate CI job is configured for it. No ESP board has been powered.
+The ESP-IDF UART health image is not built on this workstation. The
+[firmware CI run](https://github.com/miquelkochubei/programmable-usb-platform/actions/runs/50484976748)
+completed successfully for both the host and ESP-IDF jobs at public commit
+2064a01b38c7d411731ce62397e9c4278b62c239. No ESP board has been powered.
 
 Bench recorder: synthetic cold, warm and failed trials return one synthetic
-qualified cold success and zero physical cold successes. Physical phase 08,
-storage phase 09 and ESP phase 10 remain open.
+qualified cold success and zero physical cold successes. A synthetic sysfs
+tree supplies a tty USB parent, bus/device numbers, VID/PID and 480 Mb/s
+speed. Missing tty and missing speed are rejected. A physical cold success
+requires both supplied power-off evidence and a resolved USB parent; the
+tool cannot establish actual power removal. Physical phase 08, storage
+phase 09 and ESP phase 10 remain open.

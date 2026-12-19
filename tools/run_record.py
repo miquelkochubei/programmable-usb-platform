@@ -11,6 +11,35 @@ import sys
 import usb_status
 
 
+def usb_metadata(tty, sys_root=Path("/sys")):
+    """Resolve the selected tty to one USB device, or report why it failed."""
+    link = sys_root / "class" / "tty" / Path(tty).name / "device"
+    if not link.exists():
+        return {"found": False, "reason": "tty absent from sysfs"}
+    device = link.resolve()
+    for parent in (device, *device.parents):
+        names = ("idVendor", "idProduct", "busnum", "devnum", "speed")
+        if not all((parent / name).is_file() for name in names):
+            continue
+        try:
+            fields = {name: (parent / name).read_text().strip() for name in names}
+            if any(not value for value in fields.values()):
+                break
+            return {"found": True, "sysfs_device": str(parent),
+                    "vendor_id": fields["idVendor"],
+                    "product_id": fields["idProduct"],
+                    "bus_number": int(fields["busnum"]),
+                    "device_number": int(fields["devnum"]),
+                    "speed_mbps": fields["speed"]}
+        except (OSError, ValueError):
+            break
+    return {"found": False, "reason": "USB parent or attributes unavailable"}
+
+
+def file_sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
 def validate(trial):
     required = {"mode", "result", "unit", "image_sha256"}
     if required - trial.keys():
@@ -29,7 +58,8 @@ def validate(trial):
 
 
 def summarize(trials, source):
-    qualified = [trial for trial in trials if validate(trial)]
+    qualified = [trial for trial in trials if validate(trial) and
+                 (source == "synthetic" or trial.get("usb", {}).get("found"))]
     return {
         "source": source,
         "trials": trials,
@@ -54,10 +84,12 @@ def main():
     parser.add_argument("--expect", help="expected USB diagnostic version")
     parser.add_argument("--mode", choices=("cold", "warm"))
     parser.add_argument("--power-off-evidence", help="operator log path for a cold trial")
+    parser.add_argument("--host-log", type=Path, help="saved kernel or policy log for this trial")
     args = parser.parse_args()
     try:
         if args.dry_run:
-            if any((args.unit, args.image, args.expect, args.mode, args.power_off_evidence)):
+            if any((args.unit, args.image, args.expect, args.mode,
+                    args.power_off_evidence, args.host_log)):
                 parser.error("physical query options cannot accompany --dry-run")
             trials = json.loads(args.dry_run.read_text())
             if not isinstance(trials, list):
@@ -70,7 +102,10 @@ def main():
                 parser.error("a cold trial needs --power-off-evidence")
             if args.power_off_evidence and not Path(args.power_off_evidence).is_file():
                 parser.error("power-off evidence file does not exist")
+            if args.host_log and not args.host_log.is_file():
+                parser.error("host log file does not exist")
             token = secrets.token_hex(4).upper()
+            usb = usb_metadata(args.device)
             try:
                 query = usb_status.query(args.device, token, args.expect, 2.0)
             except OSError as error:
@@ -81,7 +116,12 @@ def main():
                 "image_sha256": hashlib.sha256(args.image.read_bytes()).hexdigest(),
                 "mode": args.mode,
                 "power_off_evidence": args.power_off_evidence,
+                "power_off_evidence_sha256": (
+                    file_sha256(args.power_off_evidence) if args.power_off_evidence else None),
+                "host_log": str(args.host_log) if args.host_log else None,
+                "host_log_sha256": file_sha256(args.host_log) if args.host_log else None,
                 "device": args.device,
+                "usb": usb,
                 "token": token,
                 **query,
             }
