@@ -89,6 +89,7 @@ keeps a software test and a physical acceptance test for each boundary.
 |---|---|---|
 | STM32 board layer | Initialize selected peripherals, read normalized inputs, submit transfers and signal completion. Own all device registers. | Leave affected outputs inactive on setup failure. Retain a readable failure code. |
 | Application loop | Consume local inputs, run bounded service steps and apply outputs. Own profile selection and stop decisions. | Boot and reconnect idle. A local stop cancels pending application work. |
+| HID lab controller | Require a local two-second arm and a separate short trigger before emitting one F13 press/release pair. | Disconnect or a sampling gap cancels unsent work. A sent key-down keeps release pending until the transport accepts it. |
 | USB transport | Parse bounded requests, expose versioned status and apply backpressure. A request token correlates replies only. | Reject invalid frames and clear incomplete state on disconnect. No automatic profile activation. |
 | Storage service | Identify the part before use. Validate region, offset and length. Advance one operation through submit, busy poll, verify and completion. | Unknown identity disables writes. Timeout or interrupted update preserves the last valid configuration or defaults. |
 | ESP link | Keep power off until requested. Sequence supply, reset, boot and UART handshake. Check version, length and sequence before accepting a response. | Expire outstanding transactions on timeout or peer reset. Disable the affected service and keep local diagnostics available. |

@@ -1,0 +1,25 @@
+2026-12-19 | Local-trigger HID controller | Software only
+
+Commands:
+  BUILD_ROOT=/tmp/usb-hid-final ./tools/check.sh
+  ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 \
+    ctest --test-dir /tmp/usb-hid-sanitize --output-on-failure --no-tests=error
+
+Observed: 42/42 native tests and four/four ARM layout checks passed. The
+Clang 23.1.5 AddressSanitizer and UBSan run also passed 42/42 native tests.
+The five hid.* cases cover held-at-connect, deliberate two-second arm,
+short trigger, exactly one F13 press/release pair, queued-event cancel,
+one-second hold cancel, delayed release, disconnect, sampling gap and
+32-bit millisecond-counter wrap. These are pure application tests. They do
+not exercise a USB HID descriptor, endpoint or physical button.
+
+All four existing STM32 BIN files are unchanged with Arm GCC 16.2.0:
+  minimal   72d59a3d1ce8678a30b83400816daff63abcb0e7e2d2b610eb59aec648da4a86
+  io-diag   52ec96d12bb7a78476e252e9c7981662579c0835dfbfe4a7c88cd2e808f121a5
+  nor-diag  31c26d714e5cf3b56ff46a3afdac2ae087c0f847a8863cdd61196f84550154a9
+  usb-diag  bffe88918d9b37eb395e21e7ed694a1ec92709a80adebc7cf27413a0055badde
+
+Next boundary: bind the report actions and local LED/button inputs to a
+separate HID lab image, enumerate it on a controlled host and verify the
+actual receiver sees one press and one release. No physical result is
+claimed here.

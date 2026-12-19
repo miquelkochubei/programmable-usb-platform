@@ -26,6 +26,11 @@ period. If boards arrive early, start with phase 05 sign-off. Keep all four
 diagnostics independently buildable.
 A passing model test leaves the corresponding physical phase open.
 
+The [local-trigger HID controller](hid-lab.md) is also implemented as a
+host-tested module. A HID descriptor, USB transport binding and physical
+receiver test remain separate work. The software controller does not make
+the board an active keyboard.
+
 ### Week 1 · Firmware boundaries and board I/O
 
 - [x] Define [service boundaries](firmware-architecture.md) between board
@@ -126,7 +131,7 @@ return to diagnostics after reset.
 
 | Proposed work | First acceptance test |
 |---|---|
-| Keyboard and mouse HID | A deliberate button press produces one known test event in the lab receiver. Reset and reconnect remain idle. |
+| Keyboard and mouse HID | The [F13 lab controller](hid-lab.md) models local arm, trigger, cancel and release. Bind it to a HID endpoint and verify one known event in a lab receiver. Reset and reconnect remain idle. |
 | Read-only mass storage | A synthetic fixture mounts read-only. The host reads the expected file hash and writes leave it unchanged. |
 | Composite USB | Compare the interfaces and driver bindings reported on each lab OS with the declared profile. Keep the diagnostic channel observable. |
 | Wireless management | Begin with authenticated, read-only status. Verify that a radio outage or revoked pairing leaves local control and recovery available. |

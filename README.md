@@ -26,8 +26,9 @@ macro for a QA test window.
 | [`nor-diag`](docs/nor-diag.md) | Read JEDEC ID and the first 16 flash bytes through OCTOSPI1. Report status over SWD. | [ARM register emulation](evidence/09/storage-link.txt) |
 | [`usb-diag`](docs/usb-diag.md) | Report the firmware version and the same three words over USB CDC-ACM. Includes a [Linux reader](tools/usb_status.py). | [USB, reader and Cortex-M33 tests](evidence/04/usb-diag.txt) |
 
-The [latest software run](evidence/09/storage-link.txt) passed 37 host tests and
-all four ARM image checks. The [I/O run](evidence/07/io-diag.txt) records
+The [latest software run](evidence/preboard/hid-lab.txt) passed 42 host tests
+and all four ARM image checks. The [storage and ESP run](evidence/09/storage-link.txt)
+records fault-model results; the [I/O run](evidence/07/io-diag.txt) records
 button and LED emulation. The two [original diagnostics](evidence/05/bench.txt)
 still produce the same BIN files with the same compilers. Cortex-M33
 emulation uses synthetic register values. The storage and ESP link modules
@@ -36,6 +37,8 @@ read external flash on a board; its bus behavior is not yet measured. All
 STM32 images keep the ESP32-C6 idle.
 The separate [ESP32-C6 health image](firmware/esp32c6/README.md) passes its
 [ESP-IDF CI build](https://github.com/miquelkochubei/programmable-usb-platform/actions/runs/50484976748).
+The [local-trigger HID controller](docs/hid-lab.md) has host tests but is
+not yet connected to a USB HID endpoint.
 
 ## Try it without a board
 
