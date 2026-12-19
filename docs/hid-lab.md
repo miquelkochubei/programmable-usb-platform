@@ -55,6 +55,9 @@ python3 tools/hid_event_probe.py --port 1-2.3 --id cafe:4002 --mode triggered --
 For the composite image use `--id cafe:4003`. A complete triggered run
 expects exactly `[1, 0]` for F13, zero other keys and zero dropped sync
 events. A device disconnection or dropped input packet is inconclusive.
+For the [matched identity variant](security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device),
+use `--id cafe:4001` and confirm the selected event belongs to its HID
+interface before arming.
 The synthetic [receiver test](../tests/host/test_hid_event_probe.py) covers
 selection and verdict logic. It cannot establish that a real host delivered
 an event.

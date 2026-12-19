@@ -42,6 +42,23 @@ so record both before interpreting a trial.
 | `usb-diag` | `CAFE:4001` | CDC control + data | Version and status request only |
 | `hid-lab` | `CAFE:4002` | HID boot keyboard | One F13 press/release after local arm and trigger |
 | `composite-lab` | `CAFE:4003` | CDC control + data + HID boot keyboard | Independent CDC status and local HID marker |
+| `composite-lab` with matched identity | `CAFE:4001` | The same three composite interfaces | The same device descriptor and identity strings as `usb-diag`; the configuration adds HID |
+
+The distinct-ID runs inventory the profiles. For the policy hypothesis,
+compare `usb-diag` with the matched composite image on the same isolated
+host and port. Build the latter separately so it cannot overwrite the
+ordinary composite image:
+
+```bash
+BUILD_ROOT=/tmp/usb-matched MATCH_CDC_IDENTITY=1 ./tools/check.sh composite-lab
+```
+
+The matched image uses the CDC image's VID/PID and product string; its CDC
+status reply still identifies itself as `comp-lab`. Record the exact BIN
+hash, device descriptor, interface list and policy revision for each run.
+This isolates the addition of a HID interface better than comparing two
+different PIDs. A policy may use more than these identity fields, so a
+matching descriptor alone does not predict its decision.
 
 Use the same isolated host and policy revision for each trial. Before
 attaching a profile, write the expected decision for the device and each
@@ -59,7 +76,7 @@ telemetry is missing.
 
 The pre-board [host tests](../tests/host/test_hid_usb.c) exercise real TinyUSB
 enumeration and CDC/HID transfers through an in-memory controller at full
-and high speed. The [policy snapshot test](../tests/host/test_policy_snapshot.py)
+and high speed, including the matched identity. The [policy snapshot test](../tests/host/test_policy_snapshot.py)
 checks a synthetic Linux sysfs tree with CDC allowed and HID denied. These
 tests establish the device's intended behavior and the collector's data
 model; they do not test a real endpoint control or the physical USB path.

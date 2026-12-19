@@ -64,6 +64,7 @@ def prepare(kit, work, emulate):
     version = (kit / "firmware/stm32/usb/version.txt").read_text().strip()
     vid = os.environ.get("USB_VID") or "0xCAFE"
     pid = os.environ.get("USB_PID")
+    matched = os.environ.get("MATCH_CDC_IDENTITY") == "1"
     info = [
         "REV0 STM32U5A5RJT6 software kit, lab use only. No physical validation.",
         "Equipment, pad orientation, boot options and power limits pending.",
@@ -72,7 +73,8 @@ def prepare(kit, work, emulate):
         "nor-diag (identify by SHA-256, SWD only, reads JEDEC ID and 16 bytes)",
         f"usb-diag {version} VID/PID {vid}/{pid or '0x4001'}",
         f"hid-lab VID/PID {vid}/{pid or '0x4002'}",
-        f"composite-lab {version} VID/PID {vid}/{pid or '0x4003'}",
+        f"composite-lab {version} VID/PID {vid}/{pid or ('0x4001' if matched else '0x4003')}"
+        + (" (matched CDC identity)" if matched else ""),
         f"Python {platform.python_version()}",
     ]
     for tool in ("cmake", "ninja", "arm-none-eabi-gcc", "arm-none-eabi-ld"):

@@ -109,6 +109,16 @@ if(NOT CMAKE_CROSSCOMPILING)
     target_link_libraries(test_composite_usb PRIVATE tinyusb_composite hid_lab boot)
     add_test(NAME composite.usb COMMAND test_composite_usb)
     set_tests_properties(composite.usb PROPERTIES TIMEOUT 5)
+    add_executable(test_composite_matched tests/host/test_hid_usb.c
+        "${stm32}/usb/hid_descriptors.c" "${stm32}/usb/hid_lab_usb.c"
+        "${stm32}/usb/usb_diag.c")
+    target_compile_definitions(test_composite_matched PRIVATE
+        COMPOSITE_MATCH_CDC_IDENTITY REV0_VID=0xCAFE REV0_PID=0x4001
+        REV0_VERSION="${version}")
+    target_compile_options(test_composite_matched PRIVATE ${warnings} -UNDEBUG)
+    target_link_libraries(test_composite_matched PRIVATE tinyusb_composite hid_lab boot)
+    add_test(NAME composite.matched COMMAND test_composite_matched)
+    set_tests_properties(composite.matched PROPERTIES TIMEOUT 5)
     add_test(NAME bench.record COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/host/test_run_record.py")
     set_tests_properties(bench.record PROPERTIES TIMEOUT 5)

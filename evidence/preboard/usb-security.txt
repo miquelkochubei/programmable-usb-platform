@@ -9,15 +9,17 @@ Commands:
   ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 \
     ctest --test-dir /tmp/usb-security-sanitize --output-on-failure --no-tests=error
 
-Observed: 47/47 native tests passed, including real TinyUSB HID and
+Observed: 48/48 native tests passed, including real TinyUSB HID and
 CDC+HID enumeration through an in-memory device controller at full and high
 speed. The tests verify the separate profiles, a local two-second arm, one
 F13 press and neutral release, CDC status exchange in the composite image,
 and a synthetic Linux sysfs snapshot where CDC interfaces are authorized
 and HID is denied. `usb.malformed` sent 400 seeded malformed CDC streams
 across full and high speed and received a valid status reply after each.
+The matched-identity composite test confirmed the CDC diagnostic VID/PID,
+device class and product string while retaining the added HID interface.
 The F13 receiver's path selection and event verdicts passed synthetic tests.
-Clang AddressSanitizer and UBSan also passed 47/47 tests.
+Clang AddressSanitizer and UBSan also passed 48/48 tests.
 
 The kit builder checked third-party hashes, ran two independent clean builds
 of all six Arm images, confirmed byte-identical BIN pairs, exercised reset
@@ -29,6 +31,13 @@ and verified the extracted ZIP checksum. Arm GCC 16.2.0 BIN SHA-256:
   usb-diag       bffe88918d9b37eb395e21e7ed694a1ec92709a80adebc7cf27413a0055badde
   hid-lab        f9c5b9d72df36ae8c99fa84940ef81a9fd5ffee29c8016a0308738b7314a6a18
   composite-lab  02fc3547a76d5671958189bb78795c699b952342945e56372f4befdc027c2b49
+
+The separate matched-identity build used
+`BUILD_ROOT=/tmp/usb-identity-match MATCH_CDC_IDENTITY=1 ./tools/check.sh composite-lab`
+and produced `composite-lab.bin` SHA-256
+`88e9d35c87ca9bb415f0f67f68348d168ef9fb85043004a58fc3c6b106a68d37`.
+The public software-only kit with `MATCH_CDC_IDENTITY=1` also passed two
+clean builds, Arm emulation and extracted-ZIP checksum verification.
 
 The original four BIN hashes match the pre-security checkpoint. The
 provisional IDs CAFE:4001, CAFE:4002 and CAFE:4003 are lab examples.

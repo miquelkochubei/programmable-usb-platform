@@ -110,7 +110,8 @@ static void enumerate(tusb_speed_t speed)
 #endif
     descriptor(1, 0, d, sizeof d);
 #ifdef COMPOSITE_LAB_IMAGE
-    assert(d[4] == 0xEF);
+    assert(d[4] == 0xEF && d[5] == 2 && d[6] == 1);
+    assert(d[12] == 0x10 && d[13] == 0 && d[14] == 1 && d[15] == 2 && d[16] == 0);
 #else
     assert(d[4] == 0);
 #endif
@@ -119,6 +120,24 @@ static void enumerate(tusb_speed_t speed)
     setup(0, 5, 7, 0, 0);
     descriptor(6, 0, q, sizeof q);
     assert(q[0] == 10 && q[1] == 6 && q[8] == 1);
+    const uint16_t *label = tud_descriptor_string_cb(2, 0x0409);
+    assert(label);
+    uint8_t product[40];
+    const size_t product_length = label[0] & 0xFFu;
+    assert(product_length <= sizeof product);
+    descriptor(3, 2, product, product_length);
+#ifdef COMPOSITE_MATCH_CDC_IDENTITY
+    const char *expected_product = "REV0 usb-diag";
+#elif defined(COMPOSITE_LAB_IMAGE)
+    const char *expected_product = "REV0 composite-lab";
+#else
+    const char *expected_product = "REV0 hid-lab";
+#endif
+    assert(product_length == 2u * (strlen(expected_product) + 1u));
+    for (size_t i = 0; i < strlen(expected_product); ++i) {
+        assert(product[2u + 2u * i] == (uint8_t)expected_product[i]);
+        assert(product[3u + 2u * i] == 0);
+    }
     descriptor(2, 0, c, sizeof c);
     descriptor(7, 0, other, sizeof other);
     assert(c[0] == 9 && c[1] == 2 && c[2] == sizeof c);

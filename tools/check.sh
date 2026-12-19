@@ -27,7 +27,15 @@ for image in minimal io-diag nor-diag usb-diag hid-lab composite-lab; do
         if [[ $image == usb-diag || $image == hid-lab || $image == composite-lab ]]; then
             pid="${USB_PID:-0x4001}"
             if [[ $image == hid-lab ]]; then pid="${USB_PID:-0x4002}"; fi
-            if [[ $image == composite-lab ]]; then pid="${USB_PID:-0x4003}"; fi
+            if [[ $image == composite-lab ]]; then
+                pid="${USB_PID:-0x4003}"
+                if [[ ${MATCH_CDC_IDENTITY:-0} == 1 ]]; then
+                    pid="${USB_PID:-0x4001}"
+                    args+=(-DREV0_MATCH_CDC_IDENTITY=ON)
+                else
+                    args+=(-DREV0_MATCH_CDC_IDENTITY=OFF)
+                fi
+            fi
             args+=(-DUSB_VID="$vid" -DUSB_PID="$pid")
         fi
         build_and_test "$image" "${args[@]}"

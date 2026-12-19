@@ -110,7 +110,11 @@ void tud_hid_set_report_cb(uint8_t instance, uint8_t report_id,
 const uint16_t *tud_descriptor_string_cb(uint8_t index, uint16_t language)
 {
 #ifdef COMPOSITE_LAB_IMAGE
+#ifdef COMPOSITE_MATCH_CDC_IDENTITY
+    static const char *const strings[] = {"USB Platform", "REV0 usb-diag"};
+#else
     static const char *const strings[] = {"USB Platform", "REV0 composite-lab"};
+#endif
 #else
     static const char *const strings[] = {"USB Platform", "REV0 hid-lab"};
 #endif

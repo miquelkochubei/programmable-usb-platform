@@ -28,7 +28,7 @@ HID and their composite profile under a defined host policy.
 | [`hid-lab`](docs/hid-lab.md) | Require a local button arm and trigger before one F13 HID press/release. | [Software and emulation checks](evidence/preboard/usb-security.txt) |
 | [`composite-lab`](docs/security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device) | Expose CDC diagnostics and the locally triggered HID function together to study interface-level policy. | [Software and emulation checks](evidence/preboard/usb-security.txt) |
 
-The [latest software run](evidence/preboard/usb-security.txt) passed 47 host tests
+The [latest software run](evidence/preboard/usb-security.txt) passed 48 host tests
 and all six ARM image checks. The [storage and ESP run](evidence/09/storage-link.txt)
 records fault-model results; the [I/O run](evidence/07/io-diag.txt) records
 button and LED emulation. The two [original diagnostics](evidence/05/bench.txt)
@@ -41,7 +41,9 @@ The separate [ESP32-C6 health image](firmware/esp32c6/README.md) passes its
 [ESP-IDF CI build](https://github.com/miquelkochubei/programmable-usb-platform/actions/runs/50484976748).
 The [HID lab images](docs/hid-lab.md) send reports through the TinyUSB HID
 class in a simulated host test. A [Linux F13 receiver](tools/hid_event_probe.py)
-is prepared; actual host reception remains untested.
+is prepared. A [matched-identity composite variant](docs/security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device)
+isolates the added HID interface in a policy comparison; actual host
+reception remains untested.
 
 ## Try it without a board
 

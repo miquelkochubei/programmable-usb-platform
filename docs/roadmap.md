@@ -136,7 +136,7 @@ return to diagnostics after reset.
 |---|---|
 | Keyboard and mouse HID | The [F13 lab image](hid-lab.md) binds local arm, trigger, cancel and release to TinyUSB HID. Verify one known event in a lab receiver after arrival. Mouse support is still planned. |
 | Read-only mass storage | A synthetic fixture mounts read-only. The host reads the expected file hash and writes leave it unchanged. |
-| Composite USB | The CDC+HID image and [security experiment](security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device) are ready in software. Compare interface authorization, driver binding, effective access and policy logs on each lab OS. |
+| Composite USB | The CDC+HID image, matched identity variant and [security experiment](security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device) are ready in software. Compare interface authorization, driver binding, effective access and policy logs on each lab OS. |
 | Wireless management | Begin with authenticated, read-only status. Verify that a radio outage or revoked pairing leaves local control and recovery available. |
 | Firmware maintenance | Specify authenticated updates and recovery for both processors, including the proposed UART update path for the ESP. Test interrupted updates before field use. |
 | Ethernet over USB | Evaluate link establishment on an isolated test segment. Document driver support and teardown before deciding whether to support the mode. |
