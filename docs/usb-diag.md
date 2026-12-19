@@ -19,7 +19,7 @@ arm-none-eabi-nm -n build/usb-diag/usb-diag.elf | grep -E 'g_boot|usb_run|OTG_HS
 
 Only the emulation command needs Unicorn. The other outputs are
 `build/usb-diag/usb-diag.bin` and `build/usb-diag/usb-diag.map`. A single
-`./tools/check.sh` runs the host tests and checks all three images.
+`./tools/check.sh` runs the host tests and checks all six images.
 
 The default `0xCAFE/0x4001` follows the
 [TinyUSB example convention](https://github.com/hathach/tinyusb/blob/0.21.0/examples/device/cdc_dual_ports/src/usb_descriptors.c).
@@ -110,10 +110,12 @@ evidence. Command-line usage errors also return 2 without a report.
 | 6 | version_mismatch | Version differs from `--expect` |
 | 7 | boot_error | Unexpected stage or nonzero error |
 | 8 | io_error | Open, tty configuration, transport or disconnect failure |
+| 9 | profile_mismatch | The selected tty answered as a different firmware profile |
 
 ## What the software tests establish
 
 - The [native test](../tests/host/test_usb.c) drives TinyUSB with a simulated controller. It requests descriptors over EP0 at both speeds, sets configuration and DTR and exchanges bulk data with the [firmware parser](../firmware/stm32/usb/usb_diag.c).
+- `usb.malformed` sends 400 seeded malformed streams with varied bytes, lengths and packet boundaries at both speeds. Each stream must be followed by one correct STATUS reply. This checks parser recovery; it does not replace a physical host test.
 - The [reader tests](../tests/host/test_reader.py) use Linux pseudo-terminals and responses from that native stack. They also inject corrupt and missing data.
 - [Cortex-M33 emulation](../tests/arm/emulate_usb.py) runs the real binary to the first USB task call or a failed startup. Register responses are synthetic. Clock frequency, DWC2 interrupts, signal quality and actual host binding require [bench checks](bench.md).
 

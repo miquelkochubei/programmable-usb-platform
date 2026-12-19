@@ -37,7 +37,27 @@ full and high speed. They verify configuration descriptors, the local arm,
 one F13 press and one release; the composite test also exchanges a CDC
 status request. `./tools/check.sh hid-lab` and
 `./tools/check.sh composite-lab` build separate Arm images. The physical
-button, LED, USB path and host event receiver remain unverified on REV0.
+button, LED, USB path and real host event reception remain unverified on REV0.
+
+The [Linux F13 receiver](../tools/hid_event_probe.py) checks that its event
+node belongs to the selected USB port, HID interface and VID/PID before
+opening it. It reads only F13 and counts any other key events. The kernel's
+[evdev interface](https://docs.kernel.org/input/input.html#event-interface)
+reports press as value 1 and release as value 0. In an authorized lab,
+replace the port below with the one found in sysfs. Start the triggered
+capture before arming and pressing SW1. Save the idle run separately.
+
+```bash
+python3 tools/hid_event_probe.py --port 1-2.3 --id cafe:4002 --mode idle --output idle.json
+python3 tools/hid_event_probe.py --port 1-2.3 --id cafe:4002 --mode triggered --output triggered.json
+```
+
+For the composite image use `--id cafe:4003`. A complete triggered run
+expects exactly `[1, 0]` for F13, zero other keys and zero dropped sync
+events. A device disconnection or dropped input packet is inconclusive.
+The synthetic [receiver test](../tests/host/test_hid_event_probe.py) covers
+selection and verdict logic. It cannot establish that a real host delivered
+an event.
 
 Use `CAFE:4002` for the HID-only lab image and `CAFE:4003` for the
 composite lab image unless project USB IDs are assigned. These defaults are

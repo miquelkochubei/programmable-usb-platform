@@ -50,8 +50,9 @@ interface. After attachment, save enumeration and interface binding with
 The tool reads the selected device in `/sys/bus/usb/devices`; it does not
 change authorization. An interface's `authorized` value, driver symlink and
 `access_observed` field are deliberately separate. A missing driver is not
-proof that the policy denied it. Record an input event only in a dedicated
-receiver after the operator's local trigger, and correlate policy or alert
+proof that the policy denied it. Record an input event with the
+[port-scoped F13 receiver](../tools/hid_event_probe.py) after the operator's
+local trigger, and correlate policy or alert
 logs with the same attachment. Stop and classify the trial as inconclusive
 if the firmware fails to enumerate, the selected port is uncertain or
 telemetry is missing.
@@ -62,6 +63,15 @@ and high speed. The [policy snapshot test](../tests/host/test_policy_snapshot.py
 checks a synthetic Linux sysfs tree with CDC allowed and HID denied. These
 tests establish the device's intended behavior and the collector's data
 model; they do not test a real endpoint control or the physical USB path.
+The receiver has synthetic selection and verdict tests but no physical
+observation yet.
+
+The CDC status parser is another trust boundary: a connected host can send
+arbitrary bytes and split a request at any USB transfer boundary. The
+[`usb.malformed` campaign](../tests/host/test_usb.c) sends 400 reproducible
+malformed streams at both speeds and requires a valid status exchange after
+each one. This tests recovery from hostile input in the native TinyUSB
+model; it is not evidence about physical endpoint policy.
 
 ## Experiments and development tasks
 

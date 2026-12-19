@@ -42,7 +42,7 @@ def snapshot(kit):
         "firmware/stm32/storage/*.[ch]", "firmware/common/*.[ch]",
         "firmware/stm32/usb/*.[ch]", "firmware/stm32/usb/version.txt", "tests/arm/*.py",
         "tests/host/*.c", "tests/host/*.py", "tools/check.sh", "tools/usb_status.py",
-        "tools/usb_policy_snapshot.py",
+        "tools/usb_policy_snapshot.py", "tools/hid_event_probe.py",
         "tests/hil/run-template.md", "tests/fixtures/*.json", "tools/run_record.py",
     ):
         files.extend(ROOT.glob(pattern))
@@ -53,6 +53,7 @@ def snapshot(kit):
     guide = (ROOT / "docs/bench.md").read_text()
     (kit / "README.md").write_text(
         guide.replace("[the read-only NOR probe](nor-diag.md)", "the read-only NOR probe")
+        .replace("[F13 receiver](hid-lab.md)", "F13 receiver")
         .replace("[security experiment](security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device)",
                  "security experiment"))
 

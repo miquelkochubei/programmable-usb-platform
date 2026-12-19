@@ -30,7 +30,9 @@ The [local-trigger HID controller](hid-lab.md), HID-only image and CDC+HID
 composite image are implemented. Their real TinyUSB transfers are tested
 against an in-memory device controller. The [Linux policy snapshot tool](../tools/usb_policy_snapshot.py)
 records device and interface authorization and driver binding separately.
-The physical USB path and a host input receiver test remain open.
+The [F13 receiver](../tools/hid_event_probe.py) is tested with synthetic
+sysfs and input events. The physical USB path and actual host reception
+remain open.
 
 ### Week 1 · Firmware boundaries and board I/O
 

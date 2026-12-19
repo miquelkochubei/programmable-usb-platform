@@ -9,12 +9,15 @@ Commands:
   ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 \
     ctest --test-dir /tmp/usb-security-sanitize --output-on-failure --no-tests=error
 
-Observed: 45/45 native tests passed, including real TinyUSB HID and
+Observed: 47/47 native tests passed, including real TinyUSB HID and
 CDC+HID enumeration through an in-memory device controller at full and high
 speed. The tests verify the separate profiles, a local two-second arm, one
 F13 press and neutral release, CDC status exchange in the composite image,
 and a synthetic Linux sysfs snapshot where CDC interfaces are authorized
-and HID is denied. Clang AddressSanitizer and UBSan also passed 45/45 tests.
+and HID is denied. `usb.malformed` sent 400 seeded malformed CDC streams
+across full and high speed and received a valid status reply after each.
+The F13 receiver's path selection and event verdicts passed synthetic tests.
+Clang AddressSanitizer and UBSan also passed 47/47 tests.
 
 The kit builder checked third-party hashes, ran two independent clean builds
 of all six Arm images, confirmed byte-identical BIN pairs, exercised reset

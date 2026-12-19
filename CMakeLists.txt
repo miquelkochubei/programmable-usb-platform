@@ -70,9 +70,10 @@ if(NOT CMAKE_CROSSCOMPILING)
     target_link_libraries(test_usb PRIVATE boot)
     add_usb_device(test_usb)
     add_test(NAME usb.device COMMAND test_usb)
+    add_test(NAME usb.malformed COMMAND test_usb --mutate)
     add_test(NAME usb.reader COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/host/test_reader.py" "$<TARGET_FILE:test_usb>")
-    set_tests_properties(usb.device usb.reader PROPERTIES TIMEOUT 15)
+    set_tests_properties(usb.device usb.malformed usb.reader PROPERTIES TIMEOUT 15)
     add_library(tinyusb_hid STATIC
         "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src/tusb.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src/common/tusb_fifo.c"
@@ -114,6 +115,9 @@ if(NOT CMAKE_CROSSCOMPILING)
     add_test(NAME policy.snapshot COMMAND "${Python3_EXECUTABLE}"
         "${CMAKE_CURRENT_SOURCE_DIR}/tests/host/test_policy_snapshot.py")
     set_tests_properties(policy.snapshot PROPERTIES TIMEOUT 5)
+    add_test(NAME hid.receiver COMMAND "${Python3_EXECUTABLE}"
+        "${CMAKE_CURRENT_SOURCE_DIR}/tests/host/test_hid_event_probe.py")
+    set_tests_properties(hid.receiver PROPERTIES TIMEOUT 5)
     return()
 endif()
 

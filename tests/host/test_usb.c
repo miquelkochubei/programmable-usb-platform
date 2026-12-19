@@ -183,6 +183,41 @@ static void expect_reply(void)
     complete(BULK_IN, ep[BULK_IN].size);
 }
 
+static uint32_t next_random(uint32_t *state)
+{
+    *state ^= *state << 13;
+    *state ^= *state >> 17;
+    *state ^= *state << 5;
+    return *state;
+}
+
+static void malformed_campaign(void)
+{
+    uint32_t state = 0xC0DEC0DEu;
+    uint8_t input[1024];
+    for (unsigned int trial = 0; trial < 200; ++trial) {
+        const size_t length = next_random(&state) % sizeof input;
+        for (size_t i = 0; i < length; ++i) {
+            uint8_t value = (uint8_t)(next_random(&state) & 0x7Fu);
+            input[i] = value == 'S' ? 'X' : value; /* No accidental STATUS request. */
+        }
+        size_t offset = 0;
+        while (offset < length) {
+            assert(ep[BULK_OUT].queued);
+            size_t chunk = 1u + next_random(&state) % 97u;
+            if (chunk > ep[BULK_OUT].size) chunk = ep[BULK_OUT].size;
+            if (chunk > length - offset) chunk = length - offset;
+            memcpy(ep[BULK_OUT].data, input + offset, chunk);
+            complete(BULK_OUT, (uint16_t)chunk);
+            offset += chunk;
+        }
+        assert(!ep[BULK_IN].queued);
+        send_out("\nSTATUS AB12CD34\n"); /* Discard partial line, then check recovery. */
+        expect_reply();
+        assert(!ep[BULK_IN].queued);
+    }
+}
+
 int main(int argc, char **argv)
 {
     const tusb_rhport_init_t port = {.role = TUSB_ROLE_DEVICE, .speed = TUSB_SPEED_HIGH};
@@ -195,6 +230,14 @@ int main(int argc, char **argv)
         send_out(request);
         assert(ep[BULK_IN].queued);
         fwrite(ep[BULK_IN].data, 1, ep[BULK_IN].size, stdout);
+        return 0;
+    }
+    if (argc == 2 && strcmp(argv[1], "--mutate") == 0) {
+        for (int pass = 0; pass < 2; ++pass) {
+            enumerate(pass ? TUSB_SPEED_HIGH : TUSB_SPEED_FULL);
+            malformed_campaign();
+        }
+        puts("FS + HS: 400 seeded malformed CDC streams recovered to a valid STATUS reply");
         return 0;
     }
     assert(argc == 1);

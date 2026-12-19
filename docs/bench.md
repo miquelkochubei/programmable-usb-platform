@@ -147,6 +147,7 @@ device and interface authorization and driver binding. The snapshot cannot
 prove that an input event reached the host or that a policy alert fired;
 record those as separate observations. Follow the
 [security experiment](security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device).
+Use the [F13 receiver](hid-lab.md) for separate idle and triggered captures.
 For the composite image's CDC channel, use `tools/usb_status.py` with
 `--profile comp-lab` and the expected version. A profile mismatch means
 the selected tty did not return the requested firmware profile.
