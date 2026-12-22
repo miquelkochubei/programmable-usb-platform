@@ -22,10 +22,6 @@ HID and their composite profile under a defined host policy.
   <img src="USB-A-POC.png" width="1200" alt="White USB-A board rotating to show the front and back">
 </picture>
 
-| Top side | Bottom side |
-|:---:|:---:|
-| ![REV0 top render with the STM32, radio module and push button](images/usb-platform-top.png) | ![REV0 bottom render with flash, regulators and test pads](images/usb-platform-bottom.png) |
-
 ## What works today
 
 | Image | Purpose | Evidence |
