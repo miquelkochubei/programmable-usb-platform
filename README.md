@@ -22,7 +22,7 @@ HID and their composite profile under a defined host policy.
   <img src="USB-A-POC.png" width="1200" alt="White USB-A board rotating to show the front and back">
 </picture>
 
-Full schematic: [**REV0 schematic)**](USB%20Platform%20POC_REV0.pdf)
+Full schematic: [**USB Platform POC_REV0**](USB%20Platform%20POC_REV0.pdf)
 
 
 ## What works today
