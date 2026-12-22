@@ -13,6 +13,8 @@ HID and their composite profile under a defined host policy.
 
 [Firmware architecture](docs/firmware-architecture.md) · [Storage](docs/storage.md) · [ESP link](docs/esp-link.md) · [Development roadmap](docs/roadmap.md) · [Bring-up checklist](docs/milestones.md) · [Security research](docs/security-research.md)
 
+**[Explore the board in 3D](https://michaelkochubey.com/programmable-usb-platform/usb-a-poc/)** · [View the STL on GitHub](usb-a-poc/USB-A-POC.stl)
+
 | Top side | Bottom side |
 |:---:|:---:|
 | ![REV0 top render with the STM32, radio module and push button](images/usb-platform-top.png) | ![REV0 bottom render with flash, regulators and test pads](images/usb-platform-bottom.png) |
