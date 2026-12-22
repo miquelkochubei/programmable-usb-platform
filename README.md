@@ -16,13 +16,14 @@ HID and their composite profile under a defined host policy.
 
 ## Board overview
 
-[**REV0 schematic (PDF, 4 sheets)**](USB%20Platform%20POC_REV0.pdf) — Board overview, power supply, STM32U5A5 and ESP32-C6.
-
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="USB-A-POC.png">
   <source type="image/webp" srcset="USB-A-POC.webp">
   <img src="USB-A-POC.png" width="1200" alt="White USB-A board rotating to show the front and back">
 </picture>
+
+[**REV0 schematic (PDF, 4 sheets)**](USB%20Platform%20POC_REV0.pdf) — Board overview, power supply, STM32U5A5 and ESP32-C6.
+
 
 ## What works today
 
