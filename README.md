@@ -1,6 +1,7 @@
 # Programmable USB Platform
 
 A USB-A board for **offensive security research and USB device testing**.
+
 We’re building it for red teams and endpoint engineers who want to compare
 three things in an authorized lab. Which USB interfaces does the host
 recognize? Which ones can a user actually access? What does the defender
@@ -13,7 +14,14 @@ HID and their composite profile under a defined host policy.
 
 [Firmware architecture](docs/firmware-architecture.md) · [Storage](docs/storage.md) · [ESP link](docs/esp-link.md) · [Development roadmap](docs/roadmap.md) · [Bring-up checklist](docs/milestones.md) · [Security research](docs/security-research.md)
 
-**[Explore the board in 3D](https://michaelkochubey.com/programmable-usb-platform/usb-a-poc/)** · [View the STL on GitHub](usb-a-poc/USB-A-POC.stl)
+## Interactive 3D model
+
+Drag to rotate and scroll to zoom. This preview simplifies the components
+and omits the silkscreen.
+
+[Open the full-detail STL on GitHub](usb-a-poc/USB-A-POC.stl)
+
+<!-- INSERT STL MODEL HERE -->
 
 | Top side | Bottom side |
 |:---:|:---:|
@@ -33,19 +41,23 @@ HID and their composite profile under a defined host policy.
 
 The [latest software run](evidence/preboard/msc-recovery.txt) passed 50 host tests
 and all seven ARM image checks. The [storage and ESP run](evidence/09/storage-link.txt)
-records fault-model results; the [I/O run](evidence/07/io-diag.txt) records
-button and LED emulation. The two [original diagnostics](evidence/05/bench.txt)
+records fault-model results. The [I/O run](evidence/07/io-diag.txt) records
+button and LED emulation.
+
+The two [original diagnostics](evidence/05/bench.txt)
 still produce the same BIN files with the same compilers. Cortex-M33
 emulation uses synthetic register values. The storage and ESP link modules
 compile for Arm and have host models. The `nor-diag` image is prepared to
-read external flash on a board; its bus behavior is not yet measured. All
-STM32 images keep the ESP32-C6 idle.
+read external flash on a board. Its bus behavior is not yet measured.
+
+All STM32 images keep the ESP32-C6 idle.
 The separate [ESP32-C6 health image](firmware/esp32c6/README.md) passes its
 [ESP-IDF CI build](https://github.com/miquelkochubei/programmable-usb-platform/actions/runs/50484976748).
+
 The [HID lab images](docs/hid-lab.md) send reports through the TinyUSB HID
 class in a simulated host test. A [Linux F13 receiver](tools/hid_event_probe.py)
 is prepared. A [matched-identity composite variant](docs/security-research.md#first-attack-mechanism-an-extra-function-inside-a-composite-device)
-isolates the added HID interface in a policy comparison; actual host
+isolates the added HID interface in a policy comparison. Actual host
 reception remains untested.
 
 ## Try it without a board
@@ -86,8 +98,10 @@ are included. Builds run offline without CubeMX or private design files.
 python3 tools/prepare_bench.py   # Two clean builds, comparison and ZIP verification
 ```
 
-Find the ELF, BIN and MAP files under `build/minimal/`, `build/io-diag/`, `build/nor-diag/`
-`build/usb-diag/`, `build/hid-lab/`, `build/composite-lab/` and `build/msc-lab/`.
+Find the ELF, BIN and MAP files under `build/minimal/`, `build/io-diag/`,
+`build/nor-diag/`, `build/usb-diag/`, `build/hid-lab/`,
+`build/composite-lab/` and `build/msc-lab/`.
+
 Add `--emulate` to the packaging command with Unicorn installed. The
 [bench guide](docs/bench.md) covers the kit, pre-power checks and the first
 physical USB query. The default USB IDs are temporary lab values.
@@ -97,6 +111,7 @@ physical USB query. The default USB IDs are temporary lab values.
 The two-sided KiCad layout measures 46.5 × 21.5 mm. The design targets a
 length-matched 90 Ω USB pair on the JLC 7628 stackup, a continuous ground
 reference under the high-speed traces and an antenna beyond the board edge.
+
 The images above are renders. Use the matching production documentation
 and an unpowered continuity check to identify fixture contacts.
 
